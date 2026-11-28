@@ -109,14 +109,22 @@ on validation days and pick the safety margin from data.
 
 ## 8. Time plan
 
-| Time | Work |
-|---|---|
-| 12:30–1:30 | Cleaning + simple baseline for A and B. First submission. |
-| 1:30–3:00 | Validation setup, LightGBM for A and B. |
-| 3:00–4:00 | Task C planner + cost simulator. Submit A+B+C. |
-| 4:00–5:15 | Streamlit app. Test it on `dataset/raw/test` as a new folder. |
-| 5:15–5:45 | Model card, final submission, zip code. |
-| 5:45–6:00 | Buffer. |
+Updated at 13:47 (cleaning done 12:10–13:45).
+
+| Time | Step | Work |
+|---|---|---|
+| 13:50–14:35 | 1. Features + validation | 7-day history → target day features. Folds: A = Jul–Oct 2025 (same season as test), B = May–Jun 2026 (most recent). Baselines. |
+| 14:35–15:05 | 2. Task B | LightGBM regression on `demand`, relative to the feeder's 7-day level. Must beat the "same hour, last 7 days" baseline. |
+| 15:05–15:30 | 3. Task A | LightGBM classifier. Uses predicted demand / capacity, weather, trip history, `complaints_prev`. Cut-off = best F1 on validation, then frozen. |
+| 15:30–16:15 | 4. Task C | Replay simulator (6 rules), synthetic supply for validation days, greedy planner, safety margin chosen on the simulator. **Submission #1.** |
+| 16:15–17:15 | 5. App | Streamlit: folder in → clean → features → saved models → plan. Station/day views. Download 3 CSVs. CLI backup `src/predict.py`. **Submission #2 from the app.** |
+| 17:15–17:30 | 6. Polish | Only changes that validation supports. |
+| 17:30–17:40 | | **Final submission** (from the app). |
+| 17:40–17:50 | | Finish MODEL_CARD.md, zip code. |
+| 17:50–18:00 | | Buffer, code form. |
+
+Submission budget: #1 (step 4), #2 (app), #3 final, 3 spare.
+If time runs short, priority: valid A+B+C → working app → model card → extra accuracy.
 
 ## 9. Rules to follow
 

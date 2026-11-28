@@ -15,7 +15,14 @@
 - Details: `dataset/DATA_CLEANING.md`.
 
 ## Validation approach and results
-_TODO_
+- Every example copies the test setup: 7 days of history → 1 target day (`src/features.py`).
+  Train uses a sliding window over every day; test uses its 15 windows. Same feature code for both.
+- Fold A: target days Jul–Oct 2025 (same season as test), training on all other days with a 7-day gap.
+- Fold B: target days May–Jun 2026, training only on days before 23 Apr 2026 (pure forward).
+- Train (Jul–Oct 2025) and test features have similar means (level, shed hours, trips, weather).
+- Scored on trusted (`ok`) hours only, because other hours have no true demand.
+- Baselines (Task B RMSE, MW): same hour 7 days ago 0.725 / 0.968, 7-day same-hour median 0.772 / 0.994 (fold A / B).
+- Baselines (Task A ROC-AUC): trips in last 7 days 0.685 / 0.700, complaints 0.613 / 0.620.
 
 ## Model choices and tuning
 _TODO_

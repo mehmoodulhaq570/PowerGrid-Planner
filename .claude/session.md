@@ -12,9 +12,12 @@
 - F12 split into F12 + F40 on 2026-02-01.
 - clean_folder(split_dir, feeders) works on any test-style folder (for the app).
 
+- Step 1 done (13:50-14:10): src/features.py -> dataset/processed/features/{train,test}_{a,b}.parquet.
+  Folds in features.FOLDS / fold_masks(). Checks + baselines: src/check_features.py.
+  Baselines B RMSE: lag7 0.725 (fold A) / 0.968 (fold B). A AUC: trips7 0.685 / 0.700.
+
 ## Left to do
-- Features + validation windows (7 days history -> 1 target day, focus Jul-Oct 2025).
-- Task B model, Task A model + cut-off, Task C planner + replay simulator.
+- Task B model (step 2), Task A model + cut-off (step 3), Task C planner + replay simulator (step 4).
 - Streamlit app, MODEL_CARD.md, submissions (max 6).
 
 ## Decisions
