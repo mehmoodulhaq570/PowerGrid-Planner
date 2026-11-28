@@ -16,8 +16,13 @@
   Folds in features.FOLDS / fold_masks(). Checks + baselines: src/check_features.py.
   Baselines B RMSE: lag7 0.725 (fold A) / 0.968 (fold B). A AUC: trips7 0.685 / 0.700.
 
+- Step 2 done: models/task_b.txt (raw MW + feeder id). RMSE 0.346 / 0.438 vs baseline 0.725 / 0.968.
+  OOF preds: dataset/processed/features/train_b_oof.parquet.
+- Step 3 done: models/task_a.txt + task_a_rates.parquet + meta (cut-off 0.145). AUC 0.765 / 0.800. No complaints.
+- Replay simulator src/replay.py + tests/test_replay.py (all pass).
+
 ## Left to do
-- Task B model (step 2), Task A model + cut-off (step 3), Task C planner + replay simulator (step 4).
+- Step 4: Task C planner, synthetic supply for validation, safety margin. predict pipeline -> submission #1.
 - Streamlit app, MODEL_CARD.md, submissions (max 6).
 
 ## Decisions

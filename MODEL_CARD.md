@@ -25,10 +25,28 @@
 - Baselines (Task A ROC-AUC): trips in last 7 days 0.685 / 0.700, complaints 0.613 / 0.620.
 
 ## Model choices and tuning
-_TODO_
+**Task B (demand), `src/train_b.py`:** LightGBM regression on the trusted `demand` hours.
+- Params: learning rate 0.05, 63 leaves, min 100 rows per leaf, 80% feature/row sampling, L2 1.0.
+  Number of trees from early stopping on the folds (×1.1), final model 886 trees on all data.
+- Variants tried (RMSE fold A / B): raw MW target 0.348 / 0.444; relative target (÷ 7-day level)
+  0.344 / 0.440; raw + feeder id 0.346 / 0.438 (chosen, best mean and fastest to train).
+- Against the best simple rule (same hour 7 days ago, 0.725 / 0.968), error is cut by about 52–55%.
+  R² 0.960 / 0.946. Out-of-fold RMSE over all training days: 0.336.
+- Top features: 7-day same-hour mean, same hour 7 days ago, 7-day max, weekday, feeder, holiday.
+
+**Task A (trip risk), `src/train_a.py`:** LightGBM binary classifier per feeder × day × block.
+- Params: learning rate 0.03, 15 leaves, min 200 rows per leaf, L2 5.0. Final model 192 trees.
+- Extra features: Task B out-of-fold forecast per block (peak ÷ capacity), feeder and feeder × block
+  long-run trip rate (smoothed, computed from training days only).
+- ROC-AUC fold A / B: 0.765 / 0.800 (best simple rule: 0.695 / 0.700).
+- `complaints_prev` adds nothing (0.766 / 0.799 with it), so it was dropped. Yesterday's trips
+  already carry that signal.
+- Top features: feeder × block trip rate, forecast peak ÷ capacity, trips yesterday, temperature, wind.
 
 ## Classification cut-off (Task A)
-_TODO_
+- `trip_flag = 1` if `trip_prob >= 0.145`. Chosen before any test score: the threshold with the best
+  F1 on the validation predictions of both folds pooled (F1 0.333; fold A 0.289, fold B 0.383).
+- Stored in `models/task_a_meta.json` and never tuned on the scoreboard.
 
 ## Safety margin for the shedding plan (Task C)
 _TODO_
