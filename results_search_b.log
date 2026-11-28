@@ -14,3 +14,15 @@
 [  993s] LGB @0.1 {'num_leaves': 63, 'feature_fraction': 1.0, 'bagging_fraction': 1.0}: A 0.3465 B 0.4456
 [ 1045s] LGB @0.1 {'num_leaves': 31, 'min_data_in_leaf': 50}: A 0.3507 B 0.4460
 [ 1102s] LGB @0.1 {'num_leaves': 127, 'min_data_in_leaf': 300, 'lambda_l2': 5.0}: A 0.3490 B 0.4496
+[ 1159s] LGB @0.1 {'num_leaves': 63, 'extra_trees': True}: A 0.4140 B 0.5274
+[ 1159s] saved results/model_search_b.csv and MODEL_SEARCH_B.md
+                                         model  fold_A  fold_B    mean   delta   wins
+0           current blend (LGB raw + relative)  0.3407  0.4308  0.3858  0.0000  False
+1                         current LGB raw only  0.3453  0.4379  0.3916  0.0058  False
+2                    current LGB relative only  0.3442  0.4400  0.3921  0.0063  False
+3                  Ridge regression (baseline)  0.6300  0.7805  0.7053  0.3195  False
+4                          XGBoost (best of 2)  0.3482  0.4399  0.3941  0.0083  False
+5      Blend: current + XGBoost (equal thirds)  0.3404  0.4295  0.3849 -0.0009   True
+6             Blend: current 80% + XGBoost 20%  0.3402  0.4295  0.3848 -0.0010   True
+7  current LGB raw @ lr 0.1 (search reference)  0.3508  0.4420  0.3964  0.0106  False
+8                       LGB raw tuned @ lr 0.1  0.3508  0.4420  0.3964  0.0106  False

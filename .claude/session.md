@@ -42,6 +42,10 @@
 - App check (15:45): headless AppTest run, no errors, 5 tabs, CSVs identical to outputs/ (Sub #2).
 - Model search running (src/model_search.py a / b -> results/). Rule: keep only if better on BOTH folds.
 
+- Sub #2 real public points: A 11.55, B 13.40, C 22.47 (sub1 11.56 / 13.30 / 22.62). Rank 5 -> 6.
+  Local scoreboard had predicted +0.10 / +0.03 / +0.30. C is the noisy one (backtest std 0.56, 3/4 cases better).
+- Model search done (16:00): only tuned A LightGBM wins clearly (+0.003 AUC). B unchanged. Sub #3 candidate in outputs/.
+
 ## Left to do
 - MODEL_CARD.md, submissions (max 6). Make final submission from the app.
 

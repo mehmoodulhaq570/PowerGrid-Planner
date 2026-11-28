@@ -47,7 +47,9 @@ def load(tag):
 
 
 def main():
+    # "" = current models (Submission #3 candidate); "_sub2" = saved Submission #2 backtest, if present
     v1, v2 = load("_v1"), load("")
+    v_sub2 = load("_sub2") if (BT / "backtest_results_sub2.csv").exists() else None
     print("Formulas scored on the Submission #1 backtest (mean of 4 cases) vs the real public points:\n")
     best = {}
     for task, fs in FORMULAS.items():
@@ -65,10 +67,17 @@ def main():
     for task in "ABC":
         f = FORMULAS[task][best[task]]
         p1, p2 = v1.apply(f, axis=1), v2.apply(f, axis=1)
-        out.append(dict(task=task, formula=best[task], sub1=f"{p1.mean():.2f} +- {p1.std():.2f}",
-                        sub2=f"{p2.mean():.2f} +- {p2.std():.2f}", change=round(p2.mean() - p1.mean(), 2),
-                        cases_better=f"{int((p2 > p1).sum())}/{len(p1)}",
-                        real_sub1=PUBLIC_SUB1[task], top_team=TOP_TEAM[task]))
+        row = dict(task=task, formula=best[task], sub1=f"{p1.mean():.2f} +- {p1.std():.2f}")
+        if v_sub2 is not None:
+            ps2 = v_sub2.apply(f, axis=1)
+            row.update(sub2=f"{ps2.mean():.2f}", current=f"{p2.mean():.2f} +- {p2.std():.2f}",
+                       change_vs_sub2=round(p2.mean() - ps2.mean(), 3),
+                       cases_better_vs_sub2=f"{int((p2 > ps2).sum())}/{len(p2)}")
+        else:
+            row.update(sub2=f"{p2.mean():.2f} +- {p2.std():.2f}")
+        row.update(change_vs_sub1=round(p2.mean() - p1.mean(), 2), real_sub1=PUBLIC_SUB1[task],
+                   top_team=TOP_TEAM[task])
+        out.append(row)
     t = pd.DataFrame(out).set_index("task")
     print(t.to_string())
     t.to_csv(BT / "local_scoreboard.csv")
