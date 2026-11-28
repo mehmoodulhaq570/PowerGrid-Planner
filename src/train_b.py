@@ -58,6 +58,19 @@ def fit(tr, va, cols, kind, rounds=None):
     return m
 
 
+def save_profile(d: pd.DataFrame, out_dir: Path) -> None:
+    """Typical demand per feeder x month x hour (median of trusted hours). Fallback for feeders
+    with no usable history in a window. Months a feeder has no data for use its all-year median."""
+    t = d.assign(month=pd.to_datetime(d["date"]).dt.month)
+    mh = t.groupby(["feeder_id", "month", "hour"])["y"].median().rename("typical").reset_index()
+    h = t.groupby(["feeder_id", "hour"])["y"].median().rename("h_med").reset_index()
+    full = pd.MultiIndex.from_product([t["feeder_id"].unique(), range(1, 13), range(24)],
+                                      names=["feeder_id", "month", "hour"]).to_frame(index=False)
+    full = full.merge(mh, how="left").merge(h, how="left")
+    full["typical"] = full["typical"].fillna(full["h_med"])
+    full.drop(columns="h_med").to_parquet(out_dir / "feeder_profile.parquet", index=False)
+
+
 def rmse(y, p):
     return float(np.sqrt(np.mean((np.asarray(y) - np.asarray(p)) ** 2)))
 
@@ -144,6 +157,7 @@ def main():
                 baseline_lag7=base, train_rows=len(d),
                 top_features=(imp / imp.sum()).round(4).head(15).to_dict())
     (MODELS / "task_b_meta.json").write_text(json.dumps(meta, indent=2))
+    save_profile(d, MODELS)
     size = sum((MODELS / m_["file"]).stat().st_size for m_ in mem_meta) / 1e6
     print("top features:", {k: round(v, 3) for k, v in meta["top_features"].items()})
     print(f"saved {[m_['file'] for m_ in mem_meta]} ({size:.1f} MB)  total {time.time() - t0:.0f}s")

@@ -24,12 +24,28 @@
 - Baselines (Task B RMSE, MW): same hour 7 days ago 0.725 / 0.968, 7-day same-hour median 0.772 / 0.994 (fold A / B).
 - Baselines (Task A ROC-AUC): trips in last 7 days 0.685 / 0.700, complaints 0.613 / 0.620.
 
+**End-to-end backtest (`src/backtest.py`)**: 4 hidden test cases × 10 windows cut from the raw training
+data in the exact test layout (raw UTC meter rows, kW periods, duplicates, noisy forecast weather,
+answers hidden). Each case runs the full pipeline as a new folder and is scored like the leaderboard.
+Models used are trained without the case's period. All hours are scored (off hours use rebuilt demand).
+
+| | A AUC | A F1 | B RMSE all hours | B RMSE measured | B R² | C cost vs shed-nothing |
+|---|---|---|---|---|---|---|
+| Mean of 4 cases | 0.776 | 0.309 | 0.545 MW | 0.405 MW | 0.915 | −72% |
+| Std | 0.014 | 0.044 | 0.064 | 0.041 | 0.011 | 0.019 |
+
+Scores are stable across cases, so the 5 public and 10 hidden windows should score alike.
+The backtest found one bug: a feeder with no usable history got a 0 MW forecast. Fixed with a
+fallback to the feeder's typical month × hour demand. It did not affect the real test.
+
 ## Model choices and tuning
 **Task B (demand), `src/train_b.py`:** LightGBM regression on the trusted `demand` hours.
 - Params: learning rate 0.05, 63 leaves, min 100 rows per leaf, 80% feature/row sampling, L2 1.0.
   Number of trees from early stopping on the folds (×1.1), final model 886 trees on all data.
-- Variants tried (RMSE fold A / B): raw MW target 0.348 / 0.444; relative target (÷ 7-day level)
-  0.344 / 0.440; raw + feeder id 0.346 / 0.438 (chosen, best mean and fastest to train).
+- Variants tried (RMSE fold A / B): raw MW target without feeder id 0.348 / 0.444; raw + feeder id
+  0.346 / 0.438; relative target (÷ 7-day level) + feeder id 0.344 / 0.440.
+  **Chosen: average of raw + relative, 0.341 / 0.431** (better than each alone on both folds).
+  886 and 1,489 trees.
 - Against the best simple rule (same hour 7 days ago, 0.725 / 0.968), error is cut by about 52–55%.
   R² 0.960 / 0.946. Out-of-fold RMSE over all training days: 0.336.
 - Top features: 7-day same-hour mean, same hour 7 days ago, 7-day max, weekday, feeder, holiday.
@@ -38,14 +54,20 @@
 - Params: learning rate 0.03, 15 leaves, min 200 rows per leaf, L2 5.0. Final model 192 trees.
 - Extra features: Task B out-of-fold forecast per block (peak ÷ capacity), feeder and feeder × block
   long-run trip rate (smoothed, computed from training days only).
-- ROC-AUC fold A / B: 0.765 / 0.800 (best simple rule: 0.695 / 0.700).
+- ROC-AUC fold A / B: 0.770 / 0.805 (best simple rule: 0.695 / 0.700). PR-AUC 0.256 / 0.387.
+- Kept: 6 trip-history features (same block yesterday, last 3 days, days with a trip, blocks since
+  last trip, hours off yesterday, lowest voltage), +0.004 AUC on both folds. Average of 3 seeds.
+- Rejected: `scale_pos_weight` (AUC 0.763 / 0.800, worse on both folds).
 - `complaints_prev` adds nothing (0.766 / 0.799 with it), so it was dropped. Yesterday's trips
   already carry that signal.
 - Top features: feeder × block trip rate, forecast peak ÷ capacity, trips yesterday, temperature, wind.
 
 ## Classification cut-off (Task A)
-- `trip_flag = 1` if `trip_prob >= 0.145`. Chosen before any test score: the threshold with the best
-  F1 on the validation predictions of both folds pooled (F1 0.333; fold A 0.289, fold B 0.383).
+- `trip_flag = 1` if `trip_prob >= 0.135`. Chosen before any test score: the threshold with the best
+  F1 on the validation predictions of both folds pooled (F1 0.334; fold A 0.290, fold B 0.384).
+- Honest check (choose on one fold, score on the other): F1 0.366 and 0.279.
+- At the cut-off: fold A precision 0.24, recall 0.37 (TP 396, FP 1,262, FN 673);
+  fold B precision 0.30, recall 0.54 (TP 445, FP 1,046, FN 380).
 - Stored in `models/task_a_meta.json` and never tuned on the scoreboard.
 
 ## Safety margin for the shedding plan (Task C)
@@ -56,8 +78,10 @@
 - Margin chosen with our replay simulator (`src/replay.py`, all 6 rules, unit-tested) on 920
   validation station-days (`src/tune_c.py`): Task B out-of-fold forecast, rebuilt true demand,
   supply made as tight as the test supply (test supply / forecast: median 0.95, 61% of hours below 1).
-- **Margin = 8%**, best on both folds. Validation cost: 276,787 vs 941,114 for shedding nothing
-  (−71%) and 122,106 with a perfect forecast.
+- **Margin = 8%**, best on both folds.
+- **Spread = 2.0**: shedding a feeder costs 2 extra per hour it was already off today, so cuts are
+  spread and fewer feeders pass the 6-hour limit. Validation cost 267,163 vs 276,435 without spread
+  (better on both folds), 943,731 for shedding nothing (−72%), 122,266 with a perfect forecast.
 
 ## Model size and full run time
 - Model files: Task B 5.3 MB, Task A 0.35 MB, Task C is rules + one number (margin).

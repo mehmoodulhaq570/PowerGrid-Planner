@@ -186,7 +186,11 @@ def clean_meter(m: pd.DataFrame, feeders: pd.DataFrame, shed: pd.DataFrame, trip
     # --- rearranged feeders: old level is not today's demand
     m["is_rearranged"] = False
     for f, d in REARRANGED.items():
-        m.loc[(m["feeder_id"] == f) & (m["ts"] < pd.Timestamp(d)), "is_rearranged"] = True
+        old = (m["feeder_id"] == f) & (m["ts"] < pd.Timestamp(d))
+        if "window_id" in m.columns:   # only matters if the window's target day is after the split
+            after = m.groupby("window_id")["ts"].transform("max") >= pd.Timestamp(d) - pd.Timedelta(days=1)
+            old &= after
+        m.loc[old, "is_rearranged"] = True
     r["rearranged_hours"] = int(m["is_rearranged"].sum())
 
     # --- status (first reason wins) and clean columns

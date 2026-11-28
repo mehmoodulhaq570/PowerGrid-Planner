@@ -1,5 +1,18 @@
 {
-  "target": "raw",
+  "members": [
+    {
+      "name": "raw",
+      "target": "raw",
+      "file": "task_b_raw.txt",
+      "rounds": 886
+    },
+    {
+      "name": "relative",
+      "target": "relative",
+      "file": "task_b_relative.txt",
+      "rounds": 1489
+    }
+  ],
   "features": [
     "hour",
     "med7",
@@ -53,7 +66,6 @@
     "level_cap",
     "feeder_idx"
   ],
-  "rounds": 886,
   "params": {
     "objective": "regression",
     "learning_rate": 0.05,
@@ -69,47 +81,56 @@
   },
   "cv": {
     "raw|A_JulOct2025": {
-      "rmse": 0.3479049861540467,
-      "r2": 0.9591439126318841,
-      "iters": 1342
-    },
-    "raw|B_MayJun2026": {
-      "rmse": 0.44425259626042196,
-      "r2": 0.9439636930210834,
-      "iters": 641
-    },
-    "raw+feeder|A_JulOct2025": {
       "rmse": 0.345530985816222,
       "r2": 0.9596995898742848,
       "iters": 956
     },
-    "raw+feeder|B_MayJun2026": {
+    "raw|B_MayJun2026": {
       "rmse": 0.4378963315150481,
       "r2": 0.9455557310775998,
       "iters": 655
+    },
+    "relative|A_JulOct2025": {
+      "rmse": 0.3442063486176945,
+      "r2": 0.9600079911376687,
+      "iters": 1875
+    },
+    "relative|B_MayJun2026": {
+      "rmse": 0.43995726182891837,
+      "r2": 0.9450420483592886,
+      "iters": 834
+    },
+    "blend|A_JulOct2025": {
+      "rmse": 0.34081369673643186,
+      "r2": 0.9607924642209573,
+      "iters": 0
+    },
+    "blend|B_MayJun2026": {
+      "rmse": 0.43084675350195145,
+      "r2": 0.9472945887597675,
+      "iters": 0
     }
   },
   "baseline_lag7": {
     "A_JulOct2025": 0.7252348496019816,
     "B_MayJun2026": 0.9675438872230679
   },
-  "chosen": "raw+feeder",
   "train_rows": 364960,
   "top_features": {
-    "mean7": 0.4006,
-    "lag7": 0.3026,
-    "max7": 0.1056,
-    "med7": 0.0599,
-    "dow": 0.0315,
-    "feeder_idx": 0.0217,
-    "holiday": 0.0202,
-    "w_temp_c_diff": 0.0072,
-    "cat": 0.0069,
-    "std7": 0.0061,
-    "w_temp_c": 0.0061,
-    "trend": 0.0034,
-    "lag1": 0.0032,
-    "w_tmean_diff": 0.0025,
-    "hour": 0.0019
+    "mean7": 0.3758,
+    "lag7": 0.2839,
+    "max7": 0.0991,
+    "med7": 0.0563,
+    "dow": 0.0317,
+    "lag7_rel": 0.0262,
+    "feeder_idx": 0.022,
+    "holiday": 0.02,
+    "max7_rel": 0.0158,
+    "med7_rel": 0.0106,
+    "w_temp_c_diff": 0.0076,
+    "cat": 0.0074,
+    "w_temp_c": 0.0062,
+    "std7": 0.0058,
+    "trend": 0.0036
   }
 }

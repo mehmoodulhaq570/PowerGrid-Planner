@@ -24,12 +24,19 @@
 - Step 4 done (14:25): src/planner.py, src/tune_c.py (margin 0.08), src/predict.py (folder -> 3 CSVs, 21 s).
   outputs/submission_{a,b,c}.csv ready = submission #1. tests/check_submission.py all pass.
 
+- Improvement round done (15:05): B blend raw+relative (0.341/0.431), A new trip feats + 3 seeds
+  (AUC 0.770/0.805, cut-off 0.135, honest F1 0.28-0.37, spw rejected), C margin 0.08 + spread 2.0 (267k vs 276k).
+  Submission #2 in outputs/ (backup outputs_sub2/). v1 backup: models_v1/, outputs_sub1/.
+- Backtest harness: src/make_backtest.py, src/evaluate.py, src/backtest.py (4 cases x 10 windows,
+  held-out models per period) -> backtest/backtest_results.csv.
+
+- Backtest done (15:12): A AUC 0.776 F1 0.31, B RMSE 0.545 all / 0.405 measured, C -72% vs no-shed.
+  Found + fixed: no-history feeder -> 0 MW (fallback models/feeder_profile.parquet). Sub #2 unchanged.
+
 ## Left to do
-- User submits #1. Then improvement round (B blend, A features + seeds; keep only if both folds improve).
-- Possible C gain: day-level look-ahead (daily-limit penalties are 24% of plan cost).
 - Streamlit app, MODEL_CARD.md, submissions (max 6).
 
 ## Decisions
 - Solo. Stack: pandas + LightGBM + greedy shedding planner + Streamlit.
 - Outliers (> 1.5 x capacity, 10 rows) excluded to be safe.
-- App design: design/APP_DESIGN.md + design/app_mockup.html (light/dark, tabs Overview/Forecast/Trip risk/Plan/Model performance). Not built in Streamlit yet.
+- App design chosen: design/app_mockup.html (full 5-tab version, light/dark). Trimmed 3-tab version rejected (kept as app_mockup_simple.html). Next: build app.py from it.

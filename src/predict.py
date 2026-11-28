@@ -57,35 +57,53 @@ def check_folder(folder: Path) -> list[str]:
     return problems
 
 
-def load_b():
-    meta = json.loads((MODELS / "task_b_meta.json").read_text())
+def load_b(md=None):
+    md = Path(md) if md else MODELS
+    meta = json.loads((md / "task_b_meta.json").read_text())
     members = meta.get("members") or [dict(name="raw", target=meta.get("target", "raw"), file="task_b.txt")]
-    return dict(b=[(m["target"], lgb.Booster(model_file=str(MODELS / m["file"]))) for m in members], b_meta=meta)
+    prof = pd.read_parquet(md / "feeder_profile.parquet") if (md / "feeder_profile.parquet").exists() else None
+    return dict(b=[(m["target"], lgb.Booster(model_file=str(md / m["file"]))) for m in members], b_meta=meta,
+                profile=prof)
 
 
-def load_a():
-    meta = json.loads((MODELS / "task_a_meta.json").read_text())
+def load_a(md=None):
+    md = Path(md) if md else MODELS
+    meta = json.loads((md / "task_a_meta.json").read_text())
     files = meta.get("files") or ["task_a.txt"]
-    return dict(a=[lgb.Booster(model_file=str(MODELS / f)) for f in files], a_meta=meta,
-                rates=pd.read_parquet(MODELS / "task_a_rates.parquet"))
+    return dict(a=[lgb.Booster(model_file=str(md / f)) for f in files], a_meta=meta,
+                rates=pd.read_parquet(md / "task_a_rates.parquet"))
 
 
-def load_models():
+def load_models(md=None):
+    md = Path(md) if md else MODELS
     need = ["task_b_meta.json", "task_a_meta.json", "task_a_rates.parquet", "task_c.json"]
-    miss = [n for n in need if not (MODELS / n).exists()]
+    miss = [n for n in need if not (md / n).exists()]
     if miss:
         raise FileNotFoundError(f"Models not found ({miss}). Run src/train_b.py, src/train_a.py, src/tune_c.py.")
-    return dict(**load_b(), **load_a(), c=json.loads((MODELS / "task_c.json").read_text()))
+    return dict(**load_b(md), **load_a(md), c=json.loads((md / "task_c.json").read_text()))
 
 
 def predict_b(fb, M):
-    """Average of the Task B members (raw MW and/or relative-to-level targets)."""
+    """Average of the Task B members (raw MW and/or relative-to-level targets).
+    Rows with no usable history (level7 empty, e.g. a meter dead all week) get the raw member only,
+    or, if that is empty too, the feeder's typical demand for that month and hour from training."""
     X = fb.assign(feeder_idx=fb["feeder_id"].str[1:].astype(int))[M["b_meta"]["features"]]
     ps = []
     for kind, m in M["b"]:
         p = m.predict(X)
         ps.append(p * fb["level7"].values if kind == "relative" else p)
-    return np.clip(np.mean(ps, axis=0), 0, None)
+    with np.errstate(all="ignore"):
+        import warnings
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            pred = np.nanmean(np.vstack(ps), axis=0)
+    no_hist = fb["level7"].isna().values
+    prof = M.get("profile")
+    if prof is not None and no_hist.any():
+        key = fb[["feeder_id", "hour"]].assign(month=pd.to_datetime(fb["date"]).dt.month)
+        typ = key.merge(prof, on=["feeder_id", "month", "hour"], how="left")["typical"].values
+        pred = np.where(no_hist & np.isfinite(typ), typ, pred)
+    return np.clip(np.nan_to_num(pred, nan=0.0), 0, None)
 
 
 def predict_a(fa, fb, pred_b, M):
@@ -97,7 +115,7 @@ def predict_a(fa, fb, pred_b, M):
     return a, np.mean([m.predict(X) for m in M["a"]], axis=0)
 
 
-def run(folder, out_dir=None, log=print):
+def run(folder, out_dir=None, log=print, models_dir=None):
     """Returns dict of DataFrames: sub_a, sub_b, sub_c, detail (feeder x hour), risk (feeder x block),
     station (station x hour), cost (station-day plan cost estimate), info."""
     t0 = time.time()
@@ -105,7 +123,7 @@ def run(folder, out_dir=None, log=print):
     problems = check_folder(folder)
     if problems:
         raise ValueError("Folder problems: " + "; ".join(problems))
-    M = load_models()
+    M = load_models(models_dir)
     feeders = pd.read_csv(find_static(folder, "feeders.csv"), parse_dates=["commissioned"])
     cal = pd.read_csv(find_static(folder, "calendar.csv"), parse_dates=["date"])
 
