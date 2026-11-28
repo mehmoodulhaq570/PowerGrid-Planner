@@ -44,7 +44,7 @@ CASES = {   # name: (period, first target day, step in days)  -> 10 windows each
 
 def train_heldout(period: str, src: Path = MODELS, tag: str = "", oof: Path = None) -> Path:
     """Train models without the period, with the same settings as the models in `src`.
-    tag="_v1" + src=models_v1 rebuilds the Submission #1 setup (single B model, single A seed, no spread)."""
+    tag="_v1" + src=models_sub1 rebuilds the Submission #1 setup (single B model, single A seed, no spread)."""
     import lightgbm as lgb
     from train_a import SEEDS, add_rates, block_pred_features, fit as fit_a
     from train_b import fit as fit_b, prep, save_profile
@@ -102,8 +102,8 @@ def main():
     only = [a for a in sys.argv[1:] if not a.startswith("--")]
     v1 = "--v1" in sys.argv          # Submission #1 models (for the local scoreboard)
     tag = "_v1" if v1 else ""
-    src = ROOT / "models_v1" if v1 else MODELS
-    oof = ROOT / "models_v1" / "train_b_oof.parquet" if v1 else None
+    src = ROOT / "models_sub1" if v1 else MODELS
+    oof = ROOT / "models_sub1" / "train_b_oof.parquet" if v1 else None
     mdirs = {}
     rows = []
     for name, (period, start, step) in CASES.items():

@@ -352,7 +352,7 @@ with t4:
         card("Task B · Demand RMSE", "Lower is better · LightGBM blend vs lag-7 baseline",
              f'<div class="vs"><div>Fold A<b class="up">{rm[0]:.3f}</b></div><div>Fold B<b class="up">{rm[1]:.3f}</b></div>'
              f'<div>R²<b>{r2[0]:.2f} / {r2[1]:.2f}</b></div></div>'
-             + static_img("rmse", lambda: ui.bar_pair(P, ["Fold A", "Fold B"], rb, rm, 1.0, 0.25)))
+             + static_img("rmse", lambda: ui.bar_pair(P, ["Fold A", "Fold B"], rb, rm, 1.25, 0.25)))
     with c2:
         card("Task A · Trip AUC", "Higher is better · LightGBM vs trips-last-7-days baseline",
              f'<div class="vs"><div>Fold A<b class="up">{au[0]:.3f}</b></div><div>Fold B<b class="up">{au[1]:.3f}</b></div>'

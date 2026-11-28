@@ -70,7 +70,9 @@ def load_a(md=None):
     md = Path(md) if md else MODELS
     meta = json.loads((md / "task_a_meta.json").read_text())
     files = meta.get("files") or ["task_a.txt"]
-    return dict(a=[lgb.Booster(model_file=str(md / f)) for f in files], a_meta=meta,
+    hourly = meta.get("hourly")
+    ah = [(x["target"], lgb.Booster(model_file=str(md / x["file"]))) for x in hourly["files"]] if hourly else None
+    return dict(a=[lgb.Booster(model_file=str(md / f)) for f in files], a_meta=meta, a_hourly=ah,
                 rates=pd.read_parquet(md / "task_a_rates.parquet"))
 
 
@@ -116,6 +118,18 @@ def predict_a(fa, fb, pred_b, M):
     a = a.merge(M["rates"], on=["feeder_id", "block"], how="left")
     prior = M["a_meta"]["prior"]
     a = a.fillna({"rate_f": prior, "rate_fb": prior})
+    if M.get("a_hourly"):                                   # hour-level model, combined per block
+        from train_a_hourly import hourly_frame, to_block
+        hm = M["a_meta"]["hourly"]
+        h = hourly_frame(fb, a, np.asarray(pred_b)).merge(M["rates"], on=["feeder_id", "block"], how="left")
+        h = h.fillna({"rate_f": prior, "rate_fb": prior})
+        q = np.ones(len(h))
+        for tgt in hm["targets"]:
+            q *= 1 - np.mean([m.predict(h[hm["features"]]) for t, m in M["a_hourly"] if t == tgt], axis=0)
+        blk = to_block(h, 1 - q)
+        keys = [k for k in ["window_id", "date", "feeder_id", "block"] if k in blk.columns]
+        a = a.merge(blk, on=keys, how="left")
+        return a, a["trip_prob"].fillna(prior).values
     X = a[M["a_meta"]["features"]]
     return a, np.mean([m.predict(X) for m in M["a"]], axis=0)
 

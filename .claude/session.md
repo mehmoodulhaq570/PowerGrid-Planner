@@ -26,7 +26,7 @@
 
 - Improvement round done (15:05): B blend raw+relative (0.341/0.431), A new trip feats + 3 seeds
   (AUC 0.770/0.805, cut-off 0.135, honest F1 0.28-0.37, spw rejected), C margin 0.08 + spread 2.0 (267k vs 276k).
-  Submission #2 in outputs/ (backup outputs_sub2/). v1 backup: models_v1/, outputs_sub1/.
+  Submission #2 in outputs/ (backup outputs_sub2/). v1 backup: models_sub1/ (was models_v1/), outputs_sub1/.
 - Backtest harness: src/make_backtest.py, src/evaluate.py, src/backtest.py (4 cases x 10 windows,
   held-out models per period) -> backtest/backtest_results.csv.
 
@@ -74,13 +74,31 @@
   App test passes with these models. train_a.py PARAMS back to sub2 values (TUNED_PARAMS kept, unused).
   User reminder: never pick changes from the public board (hidden 10 windows decide).
 
+- 17:15 Task A improvement attempt (experiments/a_improve/RESULT.md): test complaints = honest
+  yesterday value (no leak to use); feeder x month rate and interaction features not better on both
+  folds. No AUC gain. Task A unchanged. No new submission.
+
+- 17:15 experiments/a_boost/: hour-level Task A model, AUC 0.7717 / 0.8081 vs 0.7702 / 0.8046 (better on
+  both folds, about +0.04 points). Outputs ready there (B, C = sub2). Not backtested. See RESULT.md.
+- WARNING: another session changed models/task_c.json again at 16:57 (risk planner) and moved app to frontend/.
+  models/ is no longer exactly sub #2 for Task C.
+
+- 17:15 Frontend moved to frontend/. Charts now sit inside cards with title, caption and legend, as in design/app_mockup.html. Shed-plan caption names the planner from task_c.json. Headless run + screenshot: no errors.
+
+- 17:26 FINAL PACKAGE: experiments/a_boost/final/ (+ final_package.zip). Hourly Task A + B from sub2 + risk C as
+  live sub #3; only A differs from sub #3. CSVs checked (ALL PASSED), app reproduces them. User to submit as #4.
+
+- 17:40 Sub #4 (submitted, from experiments/a_boost/final/, model copies there deleted 17:50, zip kept) is now the main code: hourly Task A (src/train_a_hourly.py, models/task_a_hourly_yh_s*.txt, cut-off 0.145) + Sub #2 B + Sub #3 risk C. src/predict.py and MODEL_CARD.md taken from the package; train_a.py, task_c.json, frontend/ kept from main. predict + app give CSVs byte-identical to Sub #4. Backups: models_sub3/, outputs_sub3/ (Sub #3), models_sub4/, outputs_sub4/ (Sub #4).
+
+- 17:55 Repo tidy: README.md added, outputs_sub3_x13 deleted, models_v1 -> models_sub1, search logs -> results/, __pycache__ untracked + gitignored.
+
 ## Left to do
-- Final = sub #2 (already submitted). Zip code + MODEL_CARD.md for the code form by 6 PM. Practise demo.
+- Final = Sub #4 (submitted). Zip code + MODEL_CARD.md for the code form by 6 PM. Practise demo.
 
 ## Decisions
 - Solo. Stack: pandas + LightGBM + greedy shedding planner + Streamlit.
 - Outliers (> 1.5 x capacity, 10 rows) excluded to be safe.
-- App design chosen: design/app_mockup.html (full 5-tab version, light/dark). Trimmed 3-tab version rejected (kept as app_mockup_simple.html). Built (15:40): app.py + src/ui.py, run `python -m streamlit run app.py` (plain `streamlit` uses a Python without lightgbm). `?run=1` runs on open. Charts are embedded PNGs (plot_style), model numbers read from models/*.json.
+- App design chosen: design/app_mockup.html (full 5-tab version, light/dark). Trimmed 3-tab version rejected (kept as app_mockup_simple.html). Built (15:40), moved to frontend/ (17:15): frontend/app.py + frontend/ui.py, run `python -m streamlit run frontend/app.py` from the project root (.streamlit/config.toml stays in the root) (plain `streamlit` uses a Python without lightgbm). `?run=1` runs on open. Charts are embedded PNGs (plot_style), model numbers read from models/*.json.
 
-- 17:05 experiments/a_plus/ (RESULT.md): A tries vs Sub #2 on both folds. Best = rank blend with logistic, +0.001 AUC
-  (about +0.02 pts). Weather rates and logistic alone worse. Top-share flag rule +0.01-0.02 F1 cross-fold. No resubmit.
+- 17:05 A tries (folder experiments/a_plus deleted after) vs Sub #2 on both folds. Best = rank blend with logistic, +0.001 AUC
+  (about +0.02 pts). Weather rates and logistic alone worse. Top-share flag rule +0.01-0.02 F1 cross-fold. No resubmit. Blend on backtest: 2 of 4 cases better, mean 0.000.

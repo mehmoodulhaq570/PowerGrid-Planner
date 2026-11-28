@@ -53,7 +53,9 @@ fallback to the feeder's typical month × hour demand. It did not affect the rea
   current one on both folds; XGBoost 0.348 / 0.440; Ridge 0.630 / 0.781; current blend + 20% XGBoost
   0.340 / 0.430 (−0.001 MW, not worth a third model type). Full table: `results/MODEL_SEARCH_B.md`.
 
-**Task A (trip risk), `src/train_a.py`:** LightGBM binary classifier per feeder × day × block.
+**Task A (trip risk), `src/train_a_hourly.py` (final):** hour-level LightGBM (3 seeds) predicts that a trip starts in each hour; block probability = 1 − ∏(1 − p_hour) over its 6 hours. Hour rows carry that hour's forecast load ÷ capacity and weather plus the block's trip history. AUC 0.772 / 0.808 vs 0.770 / 0.805 for the block model below (better on both folds). Tried and rejected: one hourly model per trip cause (0.769 / 0.810, worse on fold A), blends of hourly + block model (weaker than hourly alone), trip-cause history features (+0.000 / +0.000). The block model `src/train_a.py` (described next) is the previous version.
+
+**Previous Task A block model, `src/train_a.py`:** LightGBM binary classifier per feeder × day × block.
 - Params (submitted): learning rate 0.03, 15 leaves, min 200 rows per leaf, 80% features / rows
   per tree, L2 5, 196 trees on all data.
 - Tuning search (`src/model_search.py a`, 30 random settings): best AUC 0.771 / 0.810 vs 0.770 / 0.805.
@@ -75,11 +77,10 @@ fallback to the feeder's typical month × hour demand. It did not affect the rea
 - Top features: feeder × block trip rate, forecast peak ÷ capacity, trips yesterday, temperature, wind.
 
 ## Classification cut-off (Task A)
-- `trip_flag = 1` if `trip_prob >= 0.135`. Chosen before any test score: the threshold with the best
-  F1 on the validation predictions of both folds pooled (F1 0.334; fold A 0.290, fold B 0.384).
-- Honest check (choose on one fold, score on the other): F1 0.366 and 0.279.
-- At the cut-off: fold A precision 0.24, recall 0.37 (TP 396, FP 1,262, FN 673);
-  fold B precision 0.30, recall 0.54 (TP 445, FP 1,046, FN 380).
+- `trip_flag = 1` if `trip_prob >= 0.145`. Chosen before any test score: the threshold with the best
+  F1 on the validation predictions of both folds pooled (F1 0.336; fold A 0.288, fold B 0.393).
+- At the cut-off: fold A precision 0.26, recall 0.33 (TP 351, FP 1,020, FN 718);
+  fold B precision 0.33, recall 0.49 (TP 405, FP 829, FN 420).
 - Stored in `models/task_a_meta.json` and never tuned on the scoreboard.
 
 ## Safety margin for the shedding plan (Task C)
@@ -120,7 +121,7 @@ fallback to the feeder's typical month × hour demand. It did not affect the rea
   scoreboard. If `task_c.json` has no `planner` key, `src/predict.py` falls back to the greedy plan.
 
 ## Model size and full run time
-- Model files: about 17 MB in total. Task B 14.3 MB (raw 5.3 + relative 9.0), Task A 1.1 MB (3 seeds),
+- Model files: about 17 MB in total. Task B 14.3 MB (raw 5.3 + relative 9.0), Task A 1.0 MB (hourly, 3 seeds),
   Task C 1.9 MB (error pool) + settings in `task_c.json`.
 - Full test run (`python src/predict.py dataset/raw/test outputs`): about 1 minute on a laptop CPU
   (about 20 s for A and B, the rest is the Task C scenario replay). Same run from the app:
@@ -130,8 +131,10 @@ fallback to the feeder's typical month × hour demand. It did not affect the rea
   (`python src/tune_c_risk.py 40 --no-local --scale=1.3 --save`).
 
 ## Final submission
-- Submission #3: Task A and B models from Submission #2, Task C risk-aware planner. Models in
-  `models/` (copy in `experiments/sub3_c_risk/models/`), CSVs in `outputs/`.
-- Public points: Sub #1 11.56 / 13.30 / 22.62, Sub #2 11.55 / 13.40 / 22.47,
+- Submission #4 (final): Task A = hour-level model (above), Task B = Submission #2 models,
+  Task C = risk-aware planner as in Submission #3. Only Task A differs from Submission #3.
+- CSVs in `outputs/` (backup `outputs_sub4/`, models `models_sub4/`), made by `python src/predict.py <test_folder> outputs`; the app
+  (`python -m streamlit run frontend/app.py`) gives the same files.
+- Public points so far: Sub #1 11.56 / 13.30 / 22.62, Sub #2 11.55 / 13.40 / 22.47,
   Sub #3 11.55 / 13.40 / 22.58. Recorded only; no choice was made from them.
-- Every number comes from `src/predict.py` run on the test folder. No hand edits.
+- Every number comes from code. No hand edits.
