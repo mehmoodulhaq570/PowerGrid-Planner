@@ -1,0 +1,145 @@
+# FEEDER-24 — Plan and Architecture
+
+Technoverse 5.0 ML competition, 28 Nov 2026. Build time 12:00 PM to 6:00 PM. Solo.
+
+## 1. The idea in one line
+
+Clean the messy data, forecast tomorrow's power demand and trip risk per feeder,
+then use the forecast to decide which feeders to switch off at the lowest cost.
+Wrap it all in a simple app.
+
+## 2. Key terms
+
+| Term | Meaning |
+|---|---|
+| Grid station (GS1–GS5) | The source of power. Each one gets a limited supply per hour. |
+| Feeder (F01–F40) | One 11 kV line from a grid station to an area. Each feeder belongs to one station. |
+| Demand | Power a feeder would draw in an hour if it stayed on. |
+| Trip | Unplanned shutdown (overload, equipment, weather). |
+| Shedding | Planned switch-off by the control room. |
+| Critical feeder | Must never be shed (5 of the 40). |
+| Priority weight | Cost multiplier when a feeder is off. Higher = more important. |
+
+## 3. Deliverables
+
+| # | File | Content |
+|---|---|---|
+| 1 | `submission_a.csv` | `row_id, trip_prob, trip_flag` — 2,400 rows |
+| 2 | `submission_b.csv` | `row_id, demand_mw` — 14,400 rows |
+| 3 | `submission_c.csv` | `row_id, shed` — 14,400 rows |
+| 4 | MVP app | Takes a test-style folder, runs models, shows results, downloads CSVs |
+| 5 | `MODEL_CARD.md` | Half page: data prep, validation, models, cut-off, safety margin, size, run time |
+| 6 | Code zip | Submitted with the model card by 6:00 PM |
+
+Scoring: A = ROC-AUC + F1, B = RMSE, C = replay cost. Plus MVP demo and judge questions.
+Max 6 submissions. Scoreboard uses 5 windows, final score uses the other 10.
+
+## 4. Data cleaning (step 0, most important)
+
+| Problem | Fix |
+|---|---|
+| Meter `ts` is UTC | Add 5 hours to get PKT. |
+| Some feeders report in kW (values ~1000x) | Divide those readings by 1000. |
+| Exact duplicate meter rows | Drop duplicates. |
+| `load = 0` and `voltage = 0` | Feeder was off. Mark as "off", do not use as demand target. |
+| First hour after an outage has extra pick-up load | Mark it, drop or correct it for the demand target. |
+| Missing hours | Leave as missing. Do not fill with zeros. |
+| Shedding log dates are DD/MM/YYYY, some slots cross midnight | Parse carefully, expand to hourly flags. |
+| `complaints_24h` likely leaky in train | Test with and without it. Keep only if validation stays honest. |
+| Feeders may be rearranged between stations | Check station totals over time. Use `feeders.csv` mapping for test. |
+
+## 5. Validation (to copy the test setup)
+
+Test = 7 days of history + 1 target day. We copy that from the train data:
+pick many target days in the last months of train, use only the 7 days before as history,
+and score A, B and C on those days. Time-based split only, never random.
+All tuning and the trip cut-off are chosen here, never from the scoreboard.
+
+## 6. Architecture
+
+```
+data folder (train or test layout)
+        |
+        v
+[1] clean.py      -> clean hourly table per feeder (PKT, MW, off flags)
+        |
+        v
+[2] features.py   -> features per feeder x day x hour
+        |              - lags from the last 7 days (same hour yesterday, 7-day mean, etc.)
+        |              - hour, weekday, holiday, Ramadan
+        |              - weather (forecast for target day)
+        |              - feeder info (category, capacity, age, loss band)
+        |              - recent trips and shedding counts
+        v
+[3] models
+     - Task B: LightGBM regressor -> demand_mw per hour
+     - Task A: LightGBM classifier -> trip_prob per 6-hour block
+               (uses predicted demand / capacity as an overload feature)
+        |
+        v
+[4] planner.py    -> Task C shedding plan (rules, not ML)
+        |
+        v
+[5] app.py        -> Streamlit MVP: pick folder, run, view, download CSVs
+```
+
+Models are trained once by `train.py` and saved to `models/`.
+The app only loads saved models. No retraining in the app.
+
+## 7. Task C — shedding plan logic
+
+Goal: keep each station under `available_mw` every hour at the lowest cost.
+
+Simple greedy plan, hour by hour, per station:
+
+1. Expected load = sum of forecast demand of feeders that are on,
+   plus pick-up extra for feeders coming back on.
+2. Target = `available_mw` minus a safety margin (forecast is not perfect).
+3. If expected load > target, switch off feeders in order of cheapest first
+   (lowest `demand x priority_weight`), skipping:
+   - critical feeders
+   - feeders already off 2 hours in a row
+   - feeders already off 6 hours today
+4. Repeat until under target.
+
+Then improve if time allows (e.g. spread cuts fairly, try a few safety margins).
+
+We build our own cost simulator with the 6 replay rules, so we can test the plan
+on validation days and pick the safety margin from data.
+
+## 8. Time plan
+
+| Time | Work |
+|---|---|
+| 12:30–1:30 | Cleaning + simple baseline for A and B. First submission. |
+| 1:30–3:00 | Validation setup, LightGBM for A and B. |
+| 3:00–4:00 | Task C planner + cost simulator. Submit A+B+C. |
+| 4:00–5:15 | Streamlit app. Test it on `data/test` as a new folder. |
+| 5:15–5:45 | Model card, final submission, zip code. |
+| 5:45–6:00 | Buffer. |
+
+## 9. Rules to follow
+
+- No external data.
+- Do not tune on the scoreboard.
+- Every number comes from code. No hand edits.
+- Max 6 submissions. Submit only when validation improves.
+
+## 10. Project layout
+
+```
+ML Competition/
+  FEEDER-24_data/data/   raw data (do not edit)
+  src/
+    clean.py
+    features.py
+    train.py
+    predict.py
+    planner.py
+    simulate.py
+  models/                saved models
+  app.py                 Streamlit MVP
+  outputs/               submission CSVs
+  MODEL_CARD.md
+  PLAN.md
+```
