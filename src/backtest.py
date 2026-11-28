@@ -54,9 +54,15 @@ def train_heldout(period: str, src: Path = MODELS, tag: str = "", oof: Path = No
     keep = lambda d: (d < lo) | (d > hi)
     df = prep(pd.read_parquet(FEAT / "train_b.parquet"))
     d = df[df["y"].notna() & df["level7"].notna() & keep(df["date"])]
+    def copy_c():
+        shutil.copy(src / "task_c.json", out / "task_c.json")
+        if (src / "task_c_resid.parquet").exists():          # risk planner error pool, without the period
+            r = pd.read_parquet(src / "task_c_resid.parquet")
+            r[keep(r["date"])].to_parquet(out / "task_c_resid.parquet", index=False)
+
     if out.exists() and "--retrain" not in sys.argv:          # reuse held-out models from an earlier run
         save_profile(d, out)
-        shutil.copy(src / "task_c.json", out / "task_c.json")
+        copy_c()
         return out
     if out.exists():
         shutil.rmtree(out)
@@ -87,7 +93,7 @@ def train_heldout(period: str, src: Path = MODELS, tag: str = "", oof: Path = No
         out / "task_a_rates.parquet", index=False)
     am["prior"] = float(da["y"].mean())
     (out / "task_a_meta.json").write_text(json.dumps(am, default=float))
-    shutil.copy(src / "task_c.json", out / "task_c.json")
+    copy_c()
     return out
 
 

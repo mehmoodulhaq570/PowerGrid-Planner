@@ -80,7 +80,12 @@ def load_models(md=None):
     miss = [n for n in need if not (md / n).exists()]
     if miss:
         raise FileNotFoundError(f"Models not found ({miss}). Run src/train_b.py, src/train_a.py, src/tune_c.py.")
-    return dict(**load_b(md), **load_a(md), c=json.loads((md / "task_c.json").read_text()))
+    c = json.loads((md / "task_c.json").read_text())
+    pool = None
+    if c.get("planner") == "risk":                       # risk-aware planner needs the error pool
+        from planner_risk import ResidPool
+        pool = ResidPool(pd.read_parquet(md / "task_c_resid.parquet"))
+    return dict(**load_b(md), **load_a(md), c=c, c_pool=pool)
 
 
 def predict_b(fb, M):
@@ -149,7 +154,13 @@ def run(folder, out_dir=None, log=print, models_dir=None):
     det = det.merge(supply, on=["window_id", "grid_station", "date", "hour"], how="left")
     det["demand_mw"] = det["demand_mw"].fillna(0)
     margin, spread = M["c"]["margin"], M["c"].get("spread", 0.0)
-    det = plan_all(det, margin=margin, spread=spread).sort_values("row_id").reset_index(drop=True)
+    if M.get("c_pool") is not None:
+        from planner_risk import plan_all_risk
+        det = plan_all_risk(det, M["c_pool"], S=M["c"].get("scenarios", 40), seed=M["c"].get("seed", 0),
+                            local_search=M["c"].get("local_search", False))
+    else:
+        det = plan_all(det, margin=margin, spread=spread)
+    det = det.sort_values("row_id").reset_index(drop=True)
 
     # plan cost if the forecast were exactly right (the real cost needs real demand)
     _, cost = replay_all(det.assign(demand_true=det["demand_mw"]))

@@ -1,0 +1,4 @@
+error pool: 444902 rows, 480 days  (7s)
+validation station-days: 920
+  0: current 97  risk 101  (12s)
+  100: current 35479  risk 34435  (105s)

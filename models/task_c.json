@@ -42,5 +42,14 @@
     "0.75": 1.06,
     "0.95": 1.425
   },
-  "station_days": 920
+  "station_days": 920,
+  "planner": "risk",
+  "scenarios": 40,
+  "seed": 0,
+  "local_search": false,
+  "risk_validation": {
+    "cost": 260397.61763193374,
+    "greedy_cost": 267162.65873238666,
+    "note": "src/tune_c_risk.py, 920 station-days, better on both folds"
+  }
 }

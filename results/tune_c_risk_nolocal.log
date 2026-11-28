@@ -1,0 +1,20 @@
+error pool: 444902 rows, 480 days  (5s)
+validation station-days: 920
+  0: current 97  risk 92  (8s)
+  100: current 35479  risk 34498  (15s)
+  200: current 68747  risk 67143  (24s)
+  300: current 97665  risk 95657  (33s)
+  400: current 121767  risk 118899  (45s)
+  500: current 142727  risk 139029  (57s)
+  600: current 163405  risk 158584  (70s)
+  700: current 192100  risk 186547  (86s)
+  800: current 224812  risk 218765  (101s)
+  900: current 258875  risk 252014  (112s)
+
+        current      risk  change_%
+fold                               
+A      166035.0  161234.3      -2.9
+B      101127.7   99163.3      -1.9
+total  267162.7  260397.6      -2.5
+station-days better / worse / same: 399 / 329 / 192
+WINS on both folds: True (114s)
