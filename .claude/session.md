@@ -33,10 +33,16 @@
 - Backtest done (15:12): A AUC 0.776 F1 0.31, B RMSE 0.545 all / 0.405 measured, C -72% vs no-shed.
   Found + fixed: no-history feeder -> 0 MW (fallback models/feeder_profile.parquet). Sub #2 unchanged.
 
+- Sub #2 submitted by user (~15:20). Sub #1 public points: A 11.56, B 13.30, C 22.62 (top: 12.25, 13.50, 23.03).
+- Underfit check (src/check_fit.py): NOT underfit. Bigger A/B models give worse validation on both folds.
+- Local scoreboard (src/local_scoreboard.py): best-fit formulas A = 15 x AUC (off 0.02),
+  B = 15 x R2 (off 0.40), C = 30 x saving vs no-shed (off 1.41). Predicts sub2 +0.10 / +0.03 / +0.30.
+  Verify against the real sub2 points when they arrive.
+
 ## Left to do
-- Streamlit app, MODEL_CARD.md, submissions (max 6).
+- MODEL_CARD.md, submissions (max 6). Make final submission from the app.
 
 ## Decisions
 - Solo. Stack: pandas + LightGBM + greedy shedding planner + Streamlit.
 - Outliers (> 1.5 x capacity, 10 rows) excluded to be safe.
-- App design chosen: design/app_mockup.html (full 5-tab version, light/dark). Trimmed 3-tab version rejected (kept as app_mockup_simple.html). Next: build app.py from it.
+- App design chosen: design/app_mockup.html (full 5-tab version, light/dark). Trimmed 3-tab version rejected (kept as app_mockup_simple.html). Built (15:40): app.py + src/ui.py, run `python -m streamlit run app.py` (plain `streamlit` uses a Python without lightgbm). `?run=1` runs on open. Charts are embedded PNGs (plot_style), model numbers read from models/*.json.

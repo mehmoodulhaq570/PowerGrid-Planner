@@ -52,10 +52,12 @@ def css(p: dict) -> str:
 .stTabs [data-baseweb="tab"][aria-selected="true"] {{ color: var(--text); font-weight: 600; }}
 .stTabs [data-baseweb="tab-highlight"] {{ background: var(--accent); }}
 .stTabs [data-baseweb="tab-border"] {{ display: none; }}
-[data-testid="stSegmentedControl"] button {{ background: transparent; color: var(--muted); border-color: var(--line); }}
-[data-testid="stSegmentedControl"] button[aria-checked="true"], [data-testid="stSegmentedControl"] button[kind="segmented_controlActive"]
-  {{ background: var(--accent); color: {p['on_accent']}; }}
-[data-testid="stSegmentedControl"] button[kind="segmented_controlActive"] p {{ color: {p['on_accent']} !important; }}
+[data-testid="stButtonGroup"] button, [data-testid="stSegmentedControl"] button {{ background: transparent !important;
+  color: var(--muted) !important; border-color: var(--line) !important; }}
+[data-testid="stButtonGroup"] button[kind$="Active"], [data-testid="stSegmentedControl"] button[kind$="Active"]
+  {{ background: var(--accent) !important; border-color: var(--accent) !important; }}
+[data-testid="stButtonGroup"] button[kind$="Active"] *, [data-testid="stSegmentedControl"] button[kind$="Active"] *
+  {{ color: {p['on_accent']} !important; font-weight: 700; }}
 [data-testid="stStatusWidget"] {{ display: none; }}
 [data-testid="stExpander"] {{ background: var(--card); border-color: var(--line); border-radius: 12px; }}
 

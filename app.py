@@ -29,6 +29,16 @@ def show(fig):
     st.markdown(ui.to_html(fig, P), unsafe_allow_html=True)
 
 
+@st.cache_data(show_spinner=False)
+def _static_img(name, theme, _make):
+    return ui.to_html(_make(), ui.PALETTES[theme.lower()])
+
+
+def show_static(name, make):
+    """Charts that only depend on the saved models and the theme: drawn once, then cached."""
+    st.markdown(_static_img(name, ss.theme, make), unsafe_allow_html=True)
+
+
 st.set_page_config(page_title="FEEDER-24 Control Room", page_icon="⚡", layout="wide",
                    initial_sidebar_state="expanded")
 
@@ -339,13 +349,13 @@ with t4:
         st.markdown(f'<div class="h2">Task B · Demand RMSE</div><div class="cap">Lower is better · LightGBM blend vs lag-7 baseline</div>'
                     f'<div class="vs"><div>Fold A<b class="up">{rm[0]:.3f}</b></div><div>Fold B<b class="up">{rm[1]:.3f}</b></div>'
                     f'<div>R²<b>{r2[0]:.2f} / {r2[1]:.2f}</b></div></div>', unsafe_allow_html=True)
-        show(ui.bar_pair(P, ["Fold A", "Fold B"], rb, rm, 1.0, 0.25))
+        show_static("rmse", lambda: ui.bar_pair(P, ["Fold A", "Fold B"], rb, rm, 1.0, 0.25))
     with c2:
         st.markdown(f'<div class="h2">Task A · Trip AUC</div><div class="cap">Higher is better · LightGBM vs trips-last-7-days baseline</div>'
                     f'<div class="vs"><div>Fold A<b class="up">{au[0]:.3f}</b></div><div>Fold B<b class="up">{au[1]:.3f}</b></div>'
                     f'<div>F1 at {A_META["threshold"]:.3f}<b>{m[folds[0]]["f1"]:.2f} / {m[folds[1]]["f1"]:.2f}</b></div></div>',
                     unsafe_allow_html=True)
-        show(ui.bar_pair(P, ["Fold A", "Fold B"], [BASE_AUC[f] for f in folds], au, 1.0, 0.25))
+        show_static("auc", lambda: ui.bar_pair(P, ["Fold A", "Fold B"], [BASE_AUC[f] for f in folds], au, 1.0, 0.25))
     curves = []
     for sp, name in [(C_META.get("spread", 0.0), f"spread {C_META.get('spread', 0.0):g} (chosen)"), (0.0, "spread 0")]:
         pts = sorted((float(k.split("|")[0]), v) for k, v in C_META["costs"].items() if float(k.split("|")[1]) == sp)
@@ -354,11 +364,11 @@ with t4:
     st.markdown(f'<div class="h2">Task C · Plan cost vs safety margin</div><div class="cap">Replay cost on validation, both folds pooled · '
                 f'chosen margin {C_META["margin"]:.2f} · no shedding = {C_META["no_shed"] / 1000:.0f}k, '
                 f'perfect foresight = {C_META["oracle"] / 1000:.0f}k</div>', unsafe_allow_html=True)
-    show(ui.margin_chart(P, curves, C_META["margin"], C_META["cost"]))
+    show_static("margin", lambda: ui.margin_chart(P, curves, C_META["margin"], C_META["cost"]))
     c1, c2 = st.columns(2)
     with c1:
         st.markdown('<div class="h2">Task B · Top features</div><div class="cap">Share of gain</div>', unsafe_allow_html=True)
-        show(ui.hbars(P, list(B_META["top_features"].items())[:8], P["accent"]))
+        show_static("fb", lambda: ui.hbars(P, list(B_META["top_features"].items())[:8], P["accent"]))
     with c2:
         st.markdown('<div class="h2">Task A · Top features</div><div class="cap">Share of gain</div>', unsafe_allow_html=True)
-        show(ui.hbars(P, list(A_META["top_features"].items())[:8], P["accent2"]))
+        show_static("fa", lambda: ui.hbars(P, list(A_META["top_features"].items())[:8], P["accent2"]))

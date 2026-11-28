@@ -125,7 +125,7 @@ def main():
     print("\n" + summary.round(3).to_string())
     BT.mkdir(exist_ok=True)
     summary.to_csv(BT / f"backtest_results{tag}.csv")
-    print(f"\nsaved backtest/backtest_results.csv  ({time.time() - t0:.0f}s)")
+    print(f"\nsaved backtest/backtest_results{tag}.csv  ({time.time() - t0:.0f}s)")
 
 
 if __name__ == "__main__":
