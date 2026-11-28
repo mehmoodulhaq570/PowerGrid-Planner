@@ -49,7 +49,19 @@
 - Stored in `models/task_a_meta.json` and never tuned on the scoreboard.
 
 ## Safety margin for the shedding plan (Task C)
-_TODO_
+- Planner (`src/planner.py`): hour by hour per station, tries every on/off combination of the
+  non-critical feeders (max 256) and keeps the cheapest that fits under `available_mw / (1 + margin)`.
+  Cost = forecast × weight, +15 for a 3rd hour in a row, +15 past 6 hours a day. Pick-up of feeders
+  coming back is included. Critical feeders are never shed.
+- Margin chosen with our replay simulator (`src/replay.py`, all 6 rules, unit-tested) on 920
+  validation station-days (`src/tune_c.py`): Task B out-of-fold forecast, rebuilt true demand,
+  supply made as tight as the test supply (test supply / forecast: median 0.95, 61% of hours below 1).
+- **Margin = 8%**, best on both folds. Validation cost: 276,787 vs 941,114 for shedding nothing
+  (−71%) and 122,106 with a perfect forecast.
 
 ## Model size and full run time
-- Cleaning: about 10 s for train + test.
+- Model files: Task B 5.3 MB, Task A 0.35 MB, Task C is rules + one number (margin).
+- Full test run (`python src/predict.py dataset/raw/test outputs`): about 21 s on a laptop CPU,
+  cleaning to the 3 CSVs.
+- Training: cleaning about 10 s, features 5 s, Task B about 6 min (with validation and OOF),
+  Task A about 20 s, margin tuning about 50 s.

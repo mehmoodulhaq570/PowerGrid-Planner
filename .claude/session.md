@@ -21,10 +21,15 @@
 - Step 3 done: models/task_a.txt + task_a_rates.parquet + meta (cut-off 0.145). AUC 0.765 / 0.800. No complaints.
 - Replay simulator src/replay.py + tests/test_replay.py (all pass).
 
+- Step 4 done (14:25): src/planner.py, src/tune_c.py (margin 0.08), src/predict.py (folder -> 3 CSVs, 21 s).
+  outputs/submission_{a,b,c}.csv ready = submission #1. tests/check_submission.py all pass.
+
 ## Left to do
-- Step 4: Task C planner, synthetic supply for validation, safety margin. predict pipeline -> submission #1.
+- User submits #1. Then improvement round (B blend, A features + seeds; keep only if both folds improve).
+- Possible C gain: day-level look-ahead (daily-limit penalties are 24% of plan cost).
 - Streamlit app, MODEL_CARD.md, submissions (max 6).
 
 ## Decisions
 - Solo. Stack: pandas + LightGBM + greedy shedding planner + Streamlit.
 - Outliers (> 1.5 x capacity, 10 rows) excluded to be safe.
+- App design written: design/APP_DESIGN.md (Streamlit, sidebar + 3 tabs, src/predict.py shared with CLI). Not built yet.
