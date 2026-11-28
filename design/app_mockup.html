@@ -382,7 +382,7 @@ document.getElementById("tFeed").innerHTML =
 
 /* ---------- Trip risk tab ---------- */
 const CUT = 0.145, blocks = ["00–06","06–12","12–18","18–24"];
-const risk = feeders.map((f,i) => [0,1,2,3].map(b => Math.min(0.48, 0.025 + 0.022*b + ((i*37+b*13)%11)/52 * (f.cat==="industrial"?1.3:1))));
+const risk = feeders.map((f,i) => [0,1,2,3].map(b => Math.min(0.48, 0.02 + 0.012*b + ((i*37+b*13)%11)/90 * (f.cat==="industrial"?1.3:1))));
 document.getElementById("tHeat").innerHTML = "<tr><th>Feeder</th>" + blocks.map(b=>`<th style="text-align:center">${b}</th>`).join("") + "</tr>" +
   feeders.map((f,i) => `<tr><td>${f.id}</td>` + risk[i].map(p => { const a = Math.min(p/0.4,1)*0.85+0.05;
     return `<td class="${p>=CUT?'flag':''}" style="background:rgba(var(--risk-rgb),${a});${a>0.55?'color:#fff':''}">${p.toFixed(2)}</td>`; }).join("") + "</tr>").join("");
