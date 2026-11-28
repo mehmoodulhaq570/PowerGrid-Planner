@@ -39,6 +39,9 @@
   B = 15 x R2 (off 0.40), C = 30 x saving vs no-shed (off 1.41). Predicts sub2 +0.10 / +0.03 / +0.30.
   Verify against the real sub2 points when they arrive.
 
+- App check (15:45): headless AppTest run, no errors, 5 tabs, CSVs identical to outputs/ (Sub #2).
+- Model search running (src/model_search.py a / b -> results/). Rule: keep only if better on BOTH folds.
+
 ## Left to do
 - MODEL_CARD.md, submissions (max 6). Make final submission from the app.
 

@@ -1,0 +1,16 @@
+[  103s] current raw: A 0.3453 B 0.4379
+[  270s] current relative: A 0.3442 B 0.4400
+[  270s] current blend: A 0.3407 B 0.4308
+[  275s] ridge: A 0.6300 B 0.7805
+[  430s] XGB depth 6: A 0.3502 B 0.4438
+[  609s] XGB depth 8: A 0.3482 B 0.4399
+[  609s] Blend: current + XGBoost (equal thirds): A 0.3404 B 0.4295
+[  609s] Blend: current 80% + XGBoost 20%: A 0.3402 B 0.4295
+[  669s] current raw @0.1: A 0.3508 B 0.4420
+[  725s] LGB @0.1 {'num_leaves': 127, 'min_data_in_leaf': 100}: A 0.3504 B 0.4431
+[  797s] LGB @0.1 {'num_leaves': 63, 'min_data_in_leaf': 300}: A 0.3482 B 0.4465
+[  856s] LGB @0.1 {'num_leaves': 63, 'min_data_in_leaf': 50, 'lambda_l2': 10.0}: A 0.3489 B 0.4426
+[  913s] LGB @0.1 {'num_leaves': 63, 'feature_fraction': 0.6}: A 0.3511 B 0.4430
+[  993s] LGB @0.1 {'num_leaves': 63, 'feature_fraction': 1.0, 'bagging_fraction': 1.0}: A 0.3465 B 0.4456
+[ 1045s] LGB @0.1 {'num_leaves': 31, 'min_data_in_leaf': 50}: A 0.3507 B 0.4460
+[ 1102s] LGB @0.1 {'num_leaves': 127, 'min_data_in_leaf': 300, 'lambda_l2': 5.0}: A 0.3490 B 0.4496

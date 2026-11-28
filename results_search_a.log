@@ -1,0 +1,53 @@
+[   34s] current: A 0.7702 B 0.8046
+[   62s] LGB trial  0: A 0.7713 B 0.8057  {'num_leaves': 7, 'min_data_in_leaf': 300, 'learning_rate': 0.03, 'feature_fraction': 0.51, 'bagging_fraction': 0.67, 'lambda_l2': 0.0, 'lambda_l1': 0.5, 'max_depth': -1, 'extra_trees': False}
+[   82s] LGB trial  1: A 0.7703 B 0.8082  {'num_leaves': 31, 'min_data_in_leaf': 200, 'learning_rate': 0.05, 'feature_fraction': 0.54, 'bagging_fraction': 0.93, 'lambda_l2': 20.0, 'lambda_l1': 2.0, 'max_depth': -1, 'extra_trees': True}
+[  112s] LGB trial  2: A 0.7709 B 0.8076  {'num_leaves': 11, 'min_data_in_leaf': 100, 'learning_rate': 0.01, 'feature_fraction': 0.51, 'bagging_fraction': 0.9, 'lambda_l2': 20.0, 'lambda_l1': 0.0, 'max_depth': 4, 'extra_trees': False}
+[  149s] LGB trial  3: A 0.7682 B 0.8033  {'num_leaves': 31, 'min_data_in_leaf': 300, 'learning_rate': 0.01, 'feature_fraction': 0.8, 'bagging_fraction': 0.81, 'lambda_l2': 10.0, 'lambda_l1': 0.0, 'max_depth': -1, 'extra_trees': False}
+[  172s] LGB trial  4: A 0.7717 B 0.8071  {'num_leaves': 7, 'min_data_in_leaf': 200, 'learning_rate': 0.01, 'feature_fraction': 0.49, 'bagging_fraction': 0.61, 'lambda_l2': 5.0, 'lambda_l1': 0.0, 'max_depth': 4, 'extra_trees': False}
+[  186s] LGB trial  5: A 0.7696 B 0.8053  {'num_leaves': 23, 'min_data_in_leaf': 100, 'learning_rate': 0.05, 'feature_fraction': 0.71, 'bagging_fraction': 0.97, 'lambda_l2': 10.0, 'lambda_l1': 2.0, 'max_depth': 4, 'extra_trees': False}
+[  241s] LGB trial  6: A 0.7713 B 0.8082  {'num_leaves': 7, 'min_data_in_leaf': 500, 'learning_rate': 0.01, 'feature_fraction': 0.54, 'bagging_fraction': 0.92, 'lambda_l2': 10.0, 'lambda_l1': 0.5, 'max_depth': 6, 'extra_trees': True}
+[  260s] LGB trial  7: A 0.7706 B 0.8083  {'num_leaves': 11, 'min_data_in_leaf': 200, 'learning_rate': 0.03, 'feature_fraction': 0.44, 'bagging_fraction': 0.83, 'lambda_l2': 20.0, 'lambda_l1': 0.0, 'max_depth': 4, 'extra_trees': True}
+[  279s] LGB trial  8: A 0.7694 B 0.8104  {'num_leaves': 31, 'min_data_in_leaf': 50, 'learning_rate': 0.03, 'feature_fraction': 0.41, 'bagging_fraction': 0.61, 'lambda_l2': 1.0, 'lambda_l1': 0.5, 'max_depth': 4, 'extra_trees': True}
+[  333s] LGB trial  9: A 0.7701 B 0.8088  {'num_leaves': 15, 'min_data_in_leaf': 500, 'learning_rate': 0.01, 'feature_fraction': 0.53, 'bagging_fraction': 0.6, 'lambda_l2': 5.0, 'lambda_l1': 0.5, 'max_depth': 4, 'extra_trees': True}
+[  356s] LGB trial 10: A 0.7717 B 0.8052  {'num_leaves': 11, 'min_data_in_leaf': 200, 'learning_rate': 0.03, 'feature_fraction': 0.71, 'bagging_fraction': 0.71, 'lambda_l2': 20.0, 'lambda_l1': 0.5, 'max_depth': 6, 'extra_trees': False}
+[  367s] LGB trial 11: A 0.7711 B 0.8071  {'num_leaves': 15, 'min_data_in_leaf': 200, 'learning_rate': 0.05, 'feature_fraction': 0.68, 'bagging_fraction': 0.77, 'lambda_l2': 20.0, 'lambda_l1': 0.5, 'max_depth': 4, 'extra_trees': False}
+[  389s] LGB trial 12: A 0.7705 B 0.8063  {'num_leaves': 15, 'min_data_in_leaf': 200, 'learning_rate': 0.02, 'feature_fraction': 0.87, 'bagging_fraction': 0.77, 'lambda_l2': 10.0, 'lambda_l1': 2.0, 'max_depth': 4, 'extra_trees': False}
+[  418s] LGB trial 13: A 0.7716 B 0.8097  {'num_leaves': 15, 'min_data_in_leaf': 200, 'learning_rate': 0.02, 'feature_fraction': 0.69, 'bagging_fraction': 0.63, 'lambda_l2': 20.0, 'lambda_l1': 0.5, 'max_depth': 4, 'extra_trees': True}
+[  460s] LGB trial 14: A 0.7710 B 0.8091  {'num_leaves': 7, 'min_data_in_leaf': 300, 'learning_rate': 0.01, 'feature_fraction': 0.55, 'bagging_fraction': 0.6, 'lambda_l2': 5.0, 'lambda_l1': 2.0, 'max_depth': 6, 'extra_trees': True}
+[  479s] LGB trial 15: A 0.7696 B 0.8060  {'num_leaves': 7, 'min_data_in_leaf': 50, 'learning_rate': 0.02, 'feature_fraction': 0.55, 'bagging_fraction': 0.94, 'lambda_l2': 0.0, 'lambda_l1': 2.0, 'max_depth': -1, 'extra_trees': False}
+[  496s] LGB trial 16: A 0.7709 B 0.8070  {'num_leaves': 11, 'min_data_in_leaf': 500, 'learning_rate': 0.05, 'feature_fraction': 0.81, 'bagging_fraction': 0.92, 'lambda_l2': 1.0, 'lambda_l1': 2.0, 'max_depth': 4, 'extra_trees': True}
+[  523s] LGB trial 17: A 0.7711 B 0.8061  {'num_leaves': 11, 'min_data_in_leaf': 200, 'learning_rate': 0.01, 'feature_fraction': 0.61, 'bagging_fraction': 0.66, 'lambda_l2': 5.0, 'lambda_l1': 2.0, 'max_depth': -1, 'extra_trees': False}
+[  541s] LGB trial 18: A 0.7697 B 0.8079  {'num_leaves': 31, 'min_data_in_leaf': 50, 'learning_rate': 0.03, 'feature_fraction': 0.61, 'bagging_fraction': 0.94, 'lambda_l2': 5.0, 'lambda_l1': 0.0, 'max_depth': -1, 'extra_trees': True}
+[  557s] LGB trial 19: A 0.7710 B 0.8048  {'num_leaves': 11, 'min_data_in_leaf': 200, 'learning_rate': 0.03, 'feature_fraction': 0.87, 'bagging_fraction': 0.7, 'lambda_l2': 10.0, 'lambda_l1': 2.0, 'max_depth': -1, 'extra_trees': False}
+[  581s] LGB trial 20: A 0.7703 B 0.8099  {'num_leaves': 31, 'min_data_in_leaf': 300, 'learning_rate': 0.02, 'feature_fraction': 0.52, 'bagging_fraction': 0.69, 'lambda_l2': 1.0, 'lambda_l1': 0.5, 'max_depth': 4, 'extra_trees': True}
+[  603s] LGB trial 21: A 0.7714 B 0.8083  {'num_leaves': 11, 'min_data_in_leaf': 300, 'learning_rate': 0.03, 'feature_fraction': 0.67, 'bagging_fraction': 0.9, 'lambda_l2': 10.0, 'lambda_l1': 0.0, 'max_depth': 4, 'extra_trees': True}
+[  617s] LGB trial 22: A 0.7712 B 0.8050  {'num_leaves': 7, 'min_data_in_leaf': 200, 'learning_rate': 0.03, 'feature_fraction': 0.74, 'bagging_fraction': 0.66, 'lambda_l2': 10.0, 'lambda_l1': 0.5, 'max_depth': -1, 'extra_trees': False}
+[  636s] LGB trial 23: A 0.7709 B 0.8091  {'num_leaves': 15, 'min_data_in_leaf': 300, 'learning_rate': 0.03, 'feature_fraction': 0.54, 'bagging_fraction': 0.67, 'lambda_l2': 1.0, 'lambda_l1': 0.5, 'max_depth': 4, 'extra_trees': True}
+[  653s] LGB trial 24: A 0.7676 B 0.8051  {'num_leaves': 11, 'min_data_in_leaf': 100, 'learning_rate': 0.02, 'feature_fraction': 0.88, 'bagging_fraction': 0.89, 'lambda_l2': 1.0, 'lambda_l1': 0.0, 'max_depth': -1, 'extra_trees': False}
+[  696s] LGB trial 25: A 0.7702 B 0.8094  {'num_leaves': 31, 'min_data_in_leaf': 100, 'learning_rate': 0.01, 'feature_fraction': 0.53, 'bagging_fraction': 0.97, 'lambda_l2': 20.0, 'lambda_l1': 0.0, 'max_depth': -1, 'extra_trees': True}
+[  708s] LGB trial 26: A 0.7683 B 0.8069  {'num_leaves': 7, 'min_data_in_leaf': 50, 'learning_rate': 0.05, 'feature_fraction': 0.79, 'bagging_fraction': 0.96, 'lambda_l2': 0.0, 'lambda_l1': 0.5, 'max_depth': 4, 'extra_trees': False}
+[  726s] LGB trial 27: A 0.7711 B 0.8059  {'num_leaves': 7, 'min_data_in_leaf': 500, 'learning_rate': 0.02, 'feature_fraction': 0.41, 'bagging_fraction': 0.74, 'lambda_l2': 0.0, 'lambda_l1': 0.5, 'max_depth': -1, 'extra_trees': False}
+[  781s] LGB trial 28: A 0.7696 B 0.8089  {'num_leaves': 15, 'min_data_in_leaf': 300, 'learning_rate': 0.01, 'feature_fraction': 0.63, 'bagging_fraction': 0.68, 'lambda_l2': 20.0, 'lambda_l1': 0.0, 'max_depth': 6, 'extra_trees': True}
+[  810s] LGB trial 29: A 0.7702 B 0.8052  {'num_leaves': 31, 'min_data_in_leaf': 300, 'learning_rate': 0.01, 'feature_fraction': 0.85, 'bagging_fraction': 0.72, 'lambda_l2': 10.0, 'lambda_l1': 0.0, 'max_depth': 6, 'extra_trees': False}
+[  866s] tuned 3 seeds: A 0.7711 B 0.8100
+[  884s] XGB depth 3 mcw 5: A 0.7695 B 0.8058
+[  904s] XGB depth 3 mcw 20: A 0.7703 B 0.8057
+[  927s] XGB depth 4 mcw 5: A 0.7690 B 0.8057
+[  949s] XGB depth 4 mcw 20: A 0.7694 B 0.8057
+[  971s] XGB depth 6 mcw 5: A 0.7674 B 0.8037
+[  998s] XGB depth 6 mcw 20: A 0.7676 B 0.8045
+[ 1003s] logistic: A 0.7566 B 0.7888
+[ 1006s] Blend: current LGB + XGBoost: A 0.7706 B 0.8055
+[ 1008s] Blend: tuned LGB + XGBoost: A 0.7713 B 0.8086
+[ 1011s] Blend: current + tuned LGB + XGBoost: A 0.7712 B 0.8075
+[ 1011s] saved results/model_search_a.csv and MODEL_SEARCH_A.md
+                                  model  fold_A  fold_B    mean   delta   wins    f1_A    f1_B
+0            current LightGBM (3 seeds)  0.7702  0.8046  0.7874  0.0000  False  0.2950  0.3881
+1             current LightGBM (1 seed)  0.7696  0.8036  0.7866 -0.0008  False  0.2984  0.3910
+2   LightGBM tuned (best of 30, 1 seed)  0.7716  0.8097  0.7907  0.0033   True  0.2927  0.3929
+3              LightGBM tuned (3 seeds)  0.7711  0.8100  0.7905  0.0032   True  0.2942  0.3938
+4                   XGBoost (best of 6)  0.7703  0.8057  0.7880  0.0006   True  0.2962  0.3934
+5        Logistic regression (baseline)  0.7566  0.7888  0.7727 -0.0147  False  0.2771  0.3715
+6          Blend: current LGB + XGBoost  0.7706  0.8055  0.7881  0.0007   True  0.1824  0.2853
+7            Blend: tuned LGB + XGBoost  0.7713  0.8086  0.7900  0.0026   True  0.1832  0.2865
+8  Blend: current + tuned LGB + XGBoost  0.7712  0.8075  0.7894  0.0020   True  0.1838  0.2866

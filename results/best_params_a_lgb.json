@@ -1,0 +1,104 @@
+{
+  "best": {
+    "num_leaves": 15,
+    "min_data_in_leaf": 200,
+    "learning_rate": 0.02,
+    "feature_fraction": 0.69,
+    "bagging_fraction": 0.63,
+    "lambda_l2": 20.0,
+    "lambda_l1": 0.5,
+    "max_depth": 4,
+    "extra_trees": true
+  },
+  "trees": {
+    "A": 776,
+    "B": 665
+  },
+  "top5": [
+    [
+      {
+        "num_leaves": 15,
+        "min_data_in_leaf": 200,
+        "learning_rate": 0.02,
+        "feature_fraction": 0.69,
+        "bagging_fraction": 0.63,
+        "lambda_l2": 20.0,
+        "lambda_l1": 0.5,
+        "max_depth": 4,
+        "extra_trees": true
+      },
+      {
+        "A": 0.7716082498146154,
+        "B": 0.8097144698241509
+      }
+    ],
+    [
+      {
+        "num_leaves": 31,
+        "min_data_in_leaf": 300,
+        "learning_rate": 0.02,
+        "feature_fraction": 0.52,
+        "bagging_fraction": 0.69,
+        "lambda_l2": 1.0,
+        "lambda_l1": 0.5,
+        "max_depth": 4,
+        "extra_trees": true
+      },
+      {
+        "A": 0.7703206909150817,
+        "B": 0.8098651879737498
+      }
+    ],
+    [
+      {
+        "num_leaves": 7,
+        "min_data_in_leaf": 300,
+        "learning_rate": 0.01,
+        "feature_fraction": 0.55,
+        "bagging_fraction": 0.6,
+        "lambda_l2": 5.0,
+        "lambda_l1": 2.0,
+        "max_depth": 6,
+        "extra_trees": true
+      },
+      {
+        "A": 0.7710414740177078,
+        "B": 0.8090713062352682
+      }
+    ],
+    [
+      {
+        "num_leaves": 15,
+        "min_data_in_leaf": 300,
+        "learning_rate": 0.03,
+        "feature_fraction": 0.54,
+        "bagging_fraction": 0.67,
+        "lambda_l2": 1.0,
+        "lambda_l1": 0.5,
+        "max_depth": 4,
+        "extra_trees": true
+      },
+      {
+        "A": 0.7708539599264007,
+        "B": 0.8090641162605349
+      }
+    ],
+    [
+      {
+        "num_leaves": 31,
+        "min_data_in_leaf": 50,
+        "learning_rate": 0.03,
+        "feature_fraction": 0.41,
+        "bagging_fraction": 0.61,
+        "lambda_l2": 1.0,
+        "lambda_l1": 0.5,
+        "max_depth": 4,
+        "extra_trees": true
+      },
+      {
+        "A": 0.7693914842478613,
+        "B": 0.8104203082871242
+      }
+    ]
+  ]
+}
