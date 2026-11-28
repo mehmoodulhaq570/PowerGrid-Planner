@@ -5,244 +5,418 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FEEDER-24 Control Room</title>
 <style>
-  :root {
-    --bg: #ffffff; --side: #f0f2f6; --text: #262730; --muted: #6b7080;
-    --line: #e1e4ea; --accent: #1f4e79; --accent-soft: #dbe6f1;
-    --ok: #2e7d32; --warn: #c62828; --shed: #1f4e79; --grid: #c9ced8;
-    --serif: "Times New Roman", Times, serif;
-    --sans: "Source Sans Pro", "Segoe UI", Arial, sans-serif;
+  /* ---------- Theme tokens ---------- */
+  :root, :root[data-theme="dark"] {
+    --bg: #0b1220; --panel: #0f1a2e; --card: #13213a; --cell: #1b2b47; --line: #22324f;
+    --text: #e6edf7; --muted: #8b9bb4; --accent: #2dd4bf; --accent-2: #60a5fa;
+    --warn: #fbbf24; --bad: #f87171; --good: #34d399; --risk-rgb: 248,113,113;
+    --base-bar: #475569; --crit: rgba(52,211,153,.18); --shadow: 0 1px 2px rgba(0,0,0,.4);
+  }
+  :root[data-theme="light"] {
+    --bg: #f4f6fa; --panel: #ffffff; --card: #ffffff; --cell: #e8edf4; --line: #dfe5ee;
+    --text: #0f172a; --muted: #5b6b82; --accent: #0d9488; --accent-2: #2563eb;
+    --warn: #d97706; --bad: #dc2626; --good: #059669; --risk-rgb: 220,38,38;
+    --base-bar: #cbd5e1; --crit: rgba(5,150,105,.14); --shadow: 0 1px 3px rgba(15,23,42,.08);
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 15px; }
-  .app { display: flex; min-height: 100vh; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 "Segoe UI", "Source Sans Pro", Arial, sans-serif; }
+  .serif, h1, h2, svg text { font-family: "Times New Roman", Times, serif; }
 
-  /* Sidebar */
-  aside { width: 280px; flex-shrink: 0; background: var(--side); padding: 24px 20px; border-right: 1px solid var(--line); }
-  aside h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 22px 0 8px; }
+  /* ---------- Top bar ---------- */
+  header { display: flex; align-items: center; gap: 14px; padding: 12px 24px; background: var(--panel); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
+  .logo { width: 30px; height: 30px; border-radius: 8px; background: var(--accent); display: grid; place-items: center; color: var(--bg); font-weight: 800; }
+  header h1 { font-size: 21px; margin: 0; }
+  header .crumbs { color: var(--muted); font-size: 13px; }
+  .spacer { flex: 1; }
+  .badge { font-size: 12px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+  .badge.ok { color: var(--good); border-color: color-mix(in srgb, var(--good) 40%, transparent); }
+  .badge.mock { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 40%, transparent); }
+  .toggle { display: flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+  .toggle button { border: 0; background: none; color: var(--muted); padding: 5px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+  .toggle button.on { background: var(--accent); color: var(--bg); font-weight: 600; }
+
+  /* ---------- Layout ---------- */
+  .app { display: flex; }
+  aside { width: 270px; flex-shrink: 0; padding: 20px; background: var(--panel); border-right: 1px solid var(--line); min-height: calc(100vh - 55px); }
+  aside h3 { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 22px 0 8px; }
   aside h3:first-child { margin-top: 0; }
-  label { display: block; font-size: 14px; margin: 10px 0 4px; }
-  input, select { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; font: inherit; color: var(--text); }
-  .btn { display: block; width: 100%; padding: 9px; margin-top: 10px; border-radius: 6px; border: 1px solid var(--accent); background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
-  .btn.ghost { background: #fff; color: var(--accent); text-align: left; font-weight: 500; }
-  .btn.ghost::before { content: "\2193  "; }
-  .status { margin-top: 10px; padding: 8px 10px; border-radius: 6px; background: #e6f4ea; color: var(--ok); font-size: 13px; }
-  .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+  input, select { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit; font-size: 14px; }
+  .btn { width: 100%; margin-top: 10px; padding: 9px; border-radius: 8px; border: 0; background: var(--accent); color: var(--bg); font: inherit; font-weight: 700; cursor: pointer; }
+  .dl { display: flex; justify-content: space-between; align-items: center; width: 100%; margin-top: 8px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: none; color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
+  .dl span { color: var(--muted); font-size: 12px; }
+  .status { margin-top: 10px; font-size: 13px; color: var(--good); display: flex; gap: 6px; align-items: center; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--good); box-shadow: 0 0 0 3px color-mix(in srgb, var(--good) 25%, transparent); }
+  .steps { margin: 8px 0 0; padding: 0; list-style: none; font-size: 12px; color: var(--muted); }
+  .steps li::before { content: "\2713  "; color: var(--good); }
 
-  /* Main */
-  main { flex: 1; padding: 28px 40px; max-width: 1150px; }
-  h1 { font-family: var(--serif); font-size: 30px; margin: 0 0 4px; }
-  .sub { color: var(--muted); margin-bottom: 20px; }
-  .tag { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 10px; background: #fff3cd; color: #7a5a00; margin-left: 8px; vertical-align: middle; font-family: var(--sans); font-weight: 600; }
-  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 22px; }
-  .kpi { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
-  .kpi .k { font-size: 13px; color: var(--muted); }
-  .kpi .v { font-size: 26px; font-weight: 600; margin-top: 2px; }
-  .kpi .v small { font-size: 14px; color: var(--muted); font-weight: 400; }
+  main { flex: 1; min-width: 0; padding: 22px 28px 40px; max-width: 1200px; }
+  .kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 18px; }
+  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; box-shadow: var(--shadow); }
+  .kpi .k { font-size: 12px; color: var(--muted); }
+  .kpi .v { font-size: 24px; font-weight: 700; margin-top: 2px; }
+  .kpi .v small { font-size: 13px; font-weight: 400; color: var(--muted); }
+  .kpi .d { font-size: 12px; color: var(--good); }
 
-  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 18px; }
-  .tab { padding: 10px 16px; cursor: pointer; border: none; background: none; font: inherit; color: var(--muted); border-bottom: 3px solid transparent; }
-  .tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
-  .panel { display: none; }
-  .panel.active { display: block; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 16px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+  .tab { padding: 10px 14px; border: 0; background: none; color: var(--muted); font: inherit; cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; }
+  .tab.active { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
+  .panel { display: none; } .panel.active { display: block; }
 
-  .card { border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-bottom: 18px; }
-  .card h2 { font-family: var(--serif); font-weight: bold; font-size: 18px; margin: 0 0 10px; }
-  .note { font-size: 13px; color: var(--muted); margin-top: 8px; }
-  svg text { font-family: var(--serif); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin-bottom: 16px; box-shadow: var(--shadow); min-width: 0; }
+  .card h2 { font-size: 17px; margin: 0 0 2px; }
+  .card .cap { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .note { font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .scroll { overflow-x: auto; }
 
-  table { border-collapse: collapse; width: 100%; font-size: 14px; }
-  th, td { padding: 6px 10px; border-bottom: 1px solid var(--line); text-align: right; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { padding: 7px 10px; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; }
   th:first-child, td:first-child { text-align: left; }
-  th { color: var(--muted); font-weight: 600; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; }
+  .pill { font-size: 11px; padding: 1px 7px; border-radius: 999px; background: var(--crit); color: var(--good); }
 
-  .heat td { text-align: center; font-variant-numeric: tabular-nums; }
-  .flag { outline: 2px solid var(--warn); outline-offset: -2px; font-weight: 700; }
+  .heat td { text-align: center; border: 2px solid var(--card); border-radius: 6px; }
+  .heat td.flag { box-shadow: inset 0 0 0 2px var(--bad); font-weight: 700; }
+  .scale { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); margin-top: 10px; }
+  .scale .bar { width: 180px; height: 10px; border-radius: 5px; background: linear-gradient(90deg, rgba(var(--risk-rgb),.05), rgba(var(--risk-rgb),.85)); }
 
-  .plan { font-size: 12px; }
-  .plan td, .plan th { padding: 0; border: 1px solid #fff; text-align: center; width: 30px; height: 26px; }
-  .plan td.name { text-align: left; padding: 0 8px; width: 90px; font-size: 13px; border: none; }
-  .plan td.on { background: #eef1f5; }
-  .plan td.off { background: var(--shed); }
-  .plan td.crit { background: #e6f4ea; }
-  .legend { display: flex; gap: 16px; font-size: 13px; color: var(--muted); margin-top: 10px; }
-  .sw { display: inline-block; width: 14px; height: 14px; vertical-align: -2px; margin-right: 6px; border-radius: 2px; }
+  .plan { width: auto; }
+  .plan td, .plan th { padding: 0; border: 2px solid var(--card); width: 28px; height: 24px; text-align: center; font-size: 11px; }
+  .plan th { color: var(--muted); font-weight: 400; }
+  .plan td.name { width: auto; text-align: left; padding-right: 10px; font-size: 13px; white-space: nowrap; }
+  .plan td.on { background: var(--cell); border-radius: 4px; }
+  .plan td.off { background: var(--accent); border-radius: 4px; }
+  .plan td.pick { background: var(--cell); box-shadow: inset 0 0 0 2px var(--warn); border-radius: 4px; }
+  .plan td.crit { background: var(--crit); border-radius: 4px; }
+  .plan td.sum { width: auto; padding: 0 8px; color: var(--muted); text-align: right; }
+  .legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 12px; color: var(--muted); margin-top: 10px; }
+  .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
 
-  @media (max-width: 800px) {
-    .app { flex-direction: column; }
-    aside { width: 100%; }
-    main { padding: 20px 16px; }
-    .kpis { grid-template-columns: repeat(2, 1fr); }
-    .scroll { overflow-x: auto; }
+  .vs { display: flex; gap: 18px; flex-wrap: wrap; margin-bottom: 6px; }
+  .vs div { font-size: 13px; color: var(--muted); }
+  .vs b { display: block; font-size: 22px; color: var(--text); }
+  .vs b.up { color: var(--good); }
+
+  @media (max-width: 1000px) { .kpis { grid-template-columns: repeat(3, 1fr); } .grid2 { grid-template-columns: 1fr; } }
+  @media (max-width: 760px) {
+    .app { flex-direction: column; } aside { width: 100%; min-height: 0; border-right: 0; border-bottom: 1px solid var(--line); }
+    main { padding: 16px; } .kpis { grid-template-columns: repeat(2, 1fr); }
+    header { flex-wrap: wrap; padding: 10px 16px; } header .badge { display: none; }
   }
 </style>
 </head>
 <body>
+<header>
+  <div class="logo">F</div>
+  <div>
+    <h1>FEEDER-24 Control Room</h1>
+    <div class="crumbs">Demand forecast · Trip risk · Load-shedding plan</div>
+  </div>
+  <div class="spacer"></div>
+  <span class="badge ok">Saved models · no retraining</span>
+  <span class="badge ok">No external data</span>
+  <span class="badge mock">Mockup</span>
+  <div class="toggle" role="group" aria-label="Theme">
+    <button data-set="light">Light</button><button data-set="dark">Dark</button>
+  </div>
+</header>
+
 <div class="app">
   <aside>
     <h3>Input</h3>
     <label>Test folder</label>
-    <input value="D:/Projects/ML Competition/dataset/raw/test">
+    <input value="dataset/raw/test">
     <button class="btn">Run models</button>
-    <div class="status">Done: 15 windows, 40 feeders in 3.2 s</div>
+    <div class="status"><span class="dot"></span>Done in 21 s</div>
+    <ul class="steps"><li>Clean folder</li><li>Build features</li><li>Task B forecast</li><li>Task A risk</li><li>Task C plan</li></ul>
 
     <h3>View</h3>
     <label>Grid station</label>
-    <select><option>GS-1</option><option>GS-2</option><option>GS-3</option><option>GS-4</option><option>GS-5</option></select>
+    <select><option>GS1 (8 feeders)</option><option>GS2</option><option>GS3</option><option>GS4</option><option>GS5</option></select>
     <label>Day</label>
-    <select><option>2026-08-14 (window 3)</option><option>2026-08-15 (window 4)</option></select>
+    <select><option>Window 3 · target day</option><option>Window 4 · target day</option></select>
 
     <h3>Downloads</h3>
-    <button class="btn ghost">submission_a.csv</button>
-    <button class="btn ghost">submission_b.csv</button>
-    <button class="btn ghost">submission_c.csv</button>
-    <div class="hint">2,400 / 14,400 / 14,400 rows</div>
+    <button class="dl">submission_a.csv <span>2,400 rows</span></button>
+    <button class="dl">submission_b.csv <span>14,400 rows</span></button>
+    <button class="dl">submission_c.csv <span>14,400 rows</span></button>
   </aside>
 
   <main>
-    <h1>FEEDER-24 Control Room <span class="tag">MOCKUP: sample numbers</span></h1>
-    <div class="sub">Demand forecast, trip risk and shedding plan for one grid station and one day.</div>
-
     <div class="kpis">
-      <div class="kpi"><div class="k">Test windows</div><div class="v">15</div></div>
-      <div class="kpi"><div class="k">Feeders</div><div class="v">40</div></div>
-      <div class="kpi"><div class="k">Full run time</div><div class="v">3.2 <small>s</small></div></div>
-      <div class="kpi"><div class="k">Model size</div><div class="v">1.5 <small>MB</small></div></div>
+      <div class="kpi"><div class="k">Demand RMSE (val.)</div><div class="v">0.35 <small>/ 0.44 MW</small></div><div class="d">−52% / −55% vs baseline</div></div>
+      <div class="kpi"><div class="k">Trip AUC (val.)</div><div class="v">0.77 <small>/ 0.80</small></div><div class="d">+0.08 / +0.10 vs baseline</div></div>
+      <div class="kpi"><div class="k">Plan cost vs no shedding</div><div class="v">−71%</div><div class="d">margin 0.08 on validation</div></div>
+      <div class="kpi"><div class="k">Full run time</div><div class="v">21 <small>s</small></div><div class="d" style="color:var(--muted)">15 windows, 40 feeders</div></div>
+      <div class="kpi"><div class="k">Model size</div><div class="v">5.6 <small>MB</small></div><div class="d" style="color:var(--muted)">2 LightGBM models</div></div>
     </div>
 
     <div class="tabs">
       <button class="tab active" data-tab="t1">Forecast</button>
       <button class="tab" data-tab="t2">Trip risk</button>
       <button class="tab" data-tab="t3">Shedding plan</button>
+      <button class="tab" data-tab="t4">Model performance</button>
     </div>
 
-    <!-- Tab 1 -->
+    <!-- ===== Forecast ===== -->
     <section class="panel active" id="t1">
       <div class="card">
-        <h2>Station demand vs available power, GS-1, 2026-08-14</h2>
-        <div class="scroll"><svg id="chart1" viewBox="0 0 900 320" width="100%"></svg></div>
-        <div class="note">Shaded hours: forecast demand above available power. These hours need shedding.</div>
-      </div>
-      <div class="card">
-        <h2>Feeders on GS-1</h2>
-        <div class="scroll"><table id="feederTable"></table></div>
-      </div>
-    </section>
-
-    <!-- Tab 2 -->
-    <section class="panel" id="t2">
-      <div class="card">
-        <h2>Trip risk by 6-hour block, GS-1, 2026-08-14</h2>
-        <div class="scroll"><table class="heat" id="heat"></table></div>
-        <div class="note">Cell value = trip_prob. Red outline = at or above the cut-off 0.18 (trip_flag = 1). Cut-off chosen on validation, read from the saved model.</div>
-      </div>
-    </section>
-
-    <!-- Tab 3 -->
-    <section class="panel" id="t3">
-      <div class="kpis">
-        <div class="kpi"><div class="k">Shed energy</div><div class="v">12.4 <small>MWh</small></div></div>
-        <div class="kpi"><div class="k">Weighted cost (replay)</div><div class="v">31.0</div></div>
-        <div class="kpi"><div class="k">Overload hours</div><div class="v" style="color:var(--ok)">0</div></div>
-        <div class="kpi"><div class="k">Safety margin</div><div class="v">5 <small>%</small></div></div>
-      </div>
-      <div class="card">
-        <h2>Shed plan, GS-1, 2026-08-14</h2>
-        <div class="scroll"><table class="plan" id="plan"></table></div>
+        <h2>Station demand vs available power</h2>
+        <div class="cap">GS1 · sum of 8 feeder forecasts · band = ±1 validation RMSE per feeder</div>
+        <div class="scroll"><svg id="cFore" viewBox="0 0 900 320" width="100%"></svg></div>
         <div class="legend">
-          <span><span class="sw" style="background:#eef1f5"></span>On</span>
-          <span><span class="sw" style="background:var(--shed)"></span>Shed</span>
-          <span><span class="sw" style="background:#e6f4ea"></span>Critical, never shed</span>
+          <span><span class="sw" style="background:var(--accent)"></span>Forecast demand</span>
+          <span><span class="sw" style="background:var(--accent);opacity:.25"></span>Uncertainty band</span>
+          <span><span class="sw" style="background:var(--warn)"></span>Available power</span>
+          <span><span class="sw" style="background:var(--bad)"></span>Hour needs shedding</span>
         </div>
       </div>
       <div class="card">
-        <h2>Station load after shedding vs available power</h2>
-        <div class="scroll"><svg id="chart2" viewBox="0 0 900 320" width="100%"></svg></div>
-        <div class="note">Load after shedding includes pick-up in the first hour back (1.12 / 1.24 / 1.36).</div>
+        <h2>Feeders on GS1</h2>
+        <div class="cap">Static data from feeders.csv, forecast from Task B</div>
+        <div class="scroll"><table id="tFeed"></table></div>
+      </div>
+    </section>
+
+    <!-- ===== Trip risk ===== -->
+    <section class="panel" id="t2">
+      <div class="grid2">
+        <div class="card">
+          <h2>Trip probability by 6-hour block</h2>
+          <div class="cap">GS1 · outlined = at or above cut-off 0.145 (trip_flag = 1)</div>
+          <div class="scroll"><table class="heat" id="tHeat"></table></div>
+          <div class="scale">0.00 <span class="bar"></span> 0.40+</div>
+        </div>
+        <div class="card">
+          <h2>Highest-risk blocks</h2>
+          <div class="cap">Sorted by trip_prob, for crew planning</div>
+          <div class="scroll"><table id="tTop"></table></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Shedding plan ===== -->
+    <section class="panel" id="t3">
+      <div class="kpis" id="planKpis"></div>
+      <div class="card">
+        <h2>Shed plan, feeder × hour</h2>
+        <div class="cap">GS1 · greedy planner, cheapest weight × MW first, critical feeders never shed</div>
+        <div class="scroll"><table class="plan" id="tPlan"></table></div>
+        <div class="legend">
+          <span><span class="sw" style="background:var(--cell)"></span>On</span>
+          <span><span class="sw" style="background:var(--accent)"></span>Shed</span>
+          <span><span class="sw" style="background:var(--cell);box-shadow:inset 0 0 0 2px var(--warn)"></span>First hour back (pick-up)</span>
+          <span><span class="sw" style="background:var(--crit)"></span>Critical</span>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Station load after shedding</h2>
+        <div class="cap">Includes pick-up in the first hour back (×1.12 / 1.24 / 1.36)</div>
+        <div class="scroll"><svg id="cAfter" viewBox="0 0 900 320" width="100%"></svg></div>
+        <div class="legend">
+          <span><span class="sw" style="background:var(--muted)"></span>Before shedding</span>
+          <span><span class="sw" style="background:var(--accent)"></span>After shedding</span>
+          <span><span class="sw" style="background:var(--warn)"></span>Available power</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Model performance ===== -->
+    <section class="panel" id="t4">
+      <div class="note" style="margin:0 0 12px">All numbers on this tab are real, read from models/task_*_meta.json and models/task_c.json. Two time-based validation folds: A = Jul–Oct 2025, B = May–Jun 2026.</div>
+      <div class="grid2">
+        <div class="card">
+          <h2>Task B · Demand RMSE</h2>
+          <div class="cap">Lower is better · LightGBM vs lag-7 baseline</div>
+          <div class="vs"><div>Fold A<b class="up">0.346</b></div><div>Fold B<b class="up">0.438</b></div><div>R²<b>0.96 / 0.95</b></div></div>
+          <svg id="cRmse" viewBox="0 0 440 240" width="100%"></svg>
+        </div>
+        <div class="card">
+          <h2>Task A · Trip AUC</h2>
+          <div class="cap">Higher is better · LightGBM vs trips-last-7-days baseline</div>
+          <div class="vs"><div>Fold A<b class="up">0.765</b></div><div>Fold B<b class="up">0.800</b></div><div>F1 at 0.145<b>0.29 / 0.38</b></div></div>
+          <svg id="cAuc" viewBox="0 0 440 240" width="100%"></svg>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Task C · Plan cost vs safety margin</h2>
+        <div class="cap">Replay cost on validation, both folds pooled · chosen margin 0.08 · no shedding = 941k, perfect foresight = 122k</div>
+        <div class="scroll"><svg id="cMargin" viewBox="0 0 900 300" width="100%"></svg></div>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <h2>Task B · Top features</h2>
+          <div class="cap">Share of gain</div>
+          <svg id="cFb" viewBox="0 0 440 250" width="100%"></svg>
+        </div>
+        <div class="card">
+          <h2>Task A · Top features</h2>
+          <div class="cap">Share of gain</div>
+          <svg id="cFa" viewBox="0 0 440 250" width="100%"></svg>
+        </div>
       </div>
     </section>
   </main>
 </div>
 
 <script>
-// Sample data for the mockup only. The real app fills these from src/predict.py.
-const feeders = [
-  {id:"F01", w:1.0, crit:false}, {id:"F02", w:1.0, crit:false}, {id:"F05", w:2.0, crit:false},
-  {id:"F07", w:10.0, crit:true}, {id:"F11", w:1.5, crit:false}, {id:"F14", w:3.0, crit:false},
-  {id:"F18", w:1.0, crit:false}, {id:"F22", w:2.0, crit:false}
-];
-const shape = h => 0.65 + 0.25*Math.sin((h-6)/24*2*Math.PI) + (h>=17&&h<=21 ? 0.25 : 0);
-const demand = feeders.map((f,i) => Array.from({length:24}, (_,h) => +(2 + i*0.35) * shape(h)));
-const total = Array.from({length:24}, (_,h) => demand.reduce((s,d) => s + d[h], 0));
-const avail = Array.from({length:24}, (_,h) => h>=16&&h<=21 ? 21.5 : 27);
-const shedHours = {F01:[17,18], F05:[17], F02:[18,19,20], F18:[19,20], F11:[20,21]};
-
-function lineChart(svg, series, shadeFn) {
-  const W=900, H=320, L=60, R=20, T=20, B=45;
-  const maxY = Math.ceil(Math.max(...series.flatMap(s => s.data)) / 5) * 5;
-  const x = h => L + h*(W-L-R)/23, y = v => T + (1 - v/maxY)*(H-T-B);
-  let out = "";
-  for (let h=0; h<24; h++) if (shadeFn(h))
-    out += `<rect x="${x(h)-(W-L-R)/46}" y="${T}" width="${(W-L-R)/23}" height="${H-T-B}" fill="#c62828" opacity=".08"/>`;
-  for (let v=0; v<=maxY; v+=5)
-    out += `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#c9ced8" stroke-dasharray="4 4"/>
-            <text x="${L-8}" y="${y(v)+4}" text-anchor="end" font-size="12">${v}</text>`;
-  for (let h=0; h<24; h+=3)
-    out += `<text x="${x(h)}" y="${H-B+18}" text-anchor="middle" font-size="12">${h}</text>`;
-  out += `<text x="${(W+L)/2}" y="${H-5}" text-anchor="middle" font-size="13" font-weight="bold">Hour</text>
-          <text transform="translate(16 ${(H-B+T)/2}) rotate(-90)" text-anchor="middle" font-size="13" font-weight="bold">MW</text>`;
-  series.forEach((s, k) => {
-    out += `<polyline fill="none" stroke="${s.color}" stroke-width="2.2" ${s.dash?'stroke-dasharray="6 4"':''}
-             points="${s.data.map((v,h) => x(h)+','+y(v)).join(' ')}"/>`;
-    out += `<line x1="${W-230}" x2="${W-205}" y1="${T+12+k*20}" y2="${T+12+k*20}" stroke="${s.color}" stroke-width="2.2" ${s.dash?'stroke-dasharray="6 4"':''}/>
-            <text x="${W-198}" y="${T+16+k*20}" font-size="13">${s.name}</text>`;
-  });
-  svg.innerHTML = out;
+/* ---------- Theme ---------- */
+const root = document.documentElement;
+function setTheme(t) {
+  root.dataset.theme = t;
+  document.querySelectorAll(".toggle button").forEach(b => b.classList.toggle("on", b.dataset.set === t));
+  try { localStorage.setItem("f24-theme", t); } catch (e) {}
 }
+let saved = null; try { saved = localStorage.getItem("f24-theme"); } catch (e) {}
+setTheme(saved || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"));
+document.querySelectorAll(".toggle button").forEach(b => b.onclick = () => setTheme(b.dataset.set));
 
-lineChart(document.getElementById("chart1"),
-  [{name:"Forecast demand (sum)", data: total, color:"#1f4e79"},
-   {name:"Available power", data: avail, color:"#c62828", dash:true}],
-  h => total[h] > avail[h]);
-
-// Load after shedding, with pick-up on the first hour back
-const after = Array.from({length:24}, (_,h) => feeders.reduce((s,f,i) => {
-  const hrs = shedHours[f.id] || [];
-  if (hrs.includes(h)) return s;
-  let k = 0; while (hrs.includes(h-1-k)) k++;
-  return s + demand[i][h] * (1 + 0.12*Math.min(k,3));
-}, 0));
-lineChart(document.getElementById("chart2"),
-  [{name:"Load after shedding", data: after, color:"#1f4e79"},
-   {name:"Available power", data: avail, color:"#c62828", dash:true}],
-  h => after[h] > avail[h]);
-
-// Feeder table
-document.getElementById("feederTable").innerHTML =
-  "<tr><th>Feeder</th><th>Weight</th><th>Critical</th><th>Peak MW</th><th>Daily MWh</th></tr>" +
-  feeders.map((f,i) => `<tr><td>${f.id}</td><td>${f.w.toFixed(1)}</td><td>${f.crit?"yes":"no"}</td>
-    <td>${Math.max(...demand[i]).toFixed(2)}</td><td>${demand[i].reduce((a,b)=>a+b,0).toFixed(1)}</td></tr>`).join("");
-
-// Trip risk heatmap
-const cut = 0.18;
-const risk = feeders.map((f,i) => [0,1,2,3].map(b => +(0.02 + 0.03*b + ((i*37+b*11)%10)/60).toFixed(2)));
-const heatColor = p => `rgba(198,40,40,${Math.min(p/0.35,1)*0.55})`;
-document.getElementById("heat").innerHTML =
-  "<tr><th>Feeder</th><th>00-06</th><th>06-12</th><th>12-18</th><th>18-24</th></tr>" +
-  feeders.map((f,i) => `<tr><td>${f.id}</td>` + risk[i].map(p =>
-    `<td class="${p>=cut?'flag':''}" style="background:${heatColor(p)}">${p.toFixed(2)}</td>`).join("") + "</tr>").join("");
-
-// Shed plan grid
-document.getElementById("plan").innerHTML =
-  "<tr><th></th>" + Array.from({length:24}, (_,h) => `<th>${h}</th>`).join("") + "</tr>" +
-  feeders.map(f => `<tr><td class="name">${f.id}${f.crit?" (critical)":""}</td>` +
-    Array.from({length:24}, (_,h) => `<td class="${f.crit?'crit':(shedHours[f.id]||[]).includes(h)?'off':'on'}"></td>`).join("") + "</tr>").join("");
-
-// Tabs
+/* ---------- Tabs ---------- */
 document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
   document.querySelectorAll(".tab, .panel").forEach(e => e.classList.remove("active"));
-  t.classList.add("active");
-  document.getElementById(t.dataset.tab).classList.add("active");
+  t.classList.add("active"); document.getElementById(t.dataset.tab).classList.add("active");
 });
+
+/* ---------- Sample operational data (real GS1 feeders, made-up day) ---------- */
+const feeders = [
+  {id:"F01", cat:"residential", cap:8.83, w:1.0, crit:0}, {id:"F06", cat:"commercial", cap:3.54, w:2.0, crit:0},
+  {id:"F11", cat:"residential", cap:6.04, w:1.0, crit:0}, {id:"F16", cat:"residential", cap:5.81, w:10.0, crit:1},
+  {id:"F21", cat:"commercial", cap:7.00, w:2.0, crit:0}, {id:"F26", cat:"commercial", cap:5.09, w:2.0, crit:0},
+  {id:"F31", cat:"industrial", cap:9.80, w:3.0, crit:0}, {id:"F36", cat:"residential", cap:6.68, w:1.0, crit:0}
+];
+const H = [...Array(24).keys()];
+const prof = {
+  residential: h => 0.38 + 0.12*Math.sin((h-9)/24*2*Math.PI) + (h>=18&&h<=22 ? 0.22 : 0),
+  commercial:  h => (h>=9&&h<=19 ? 0.62 : 0.30) + 0.05*Math.sin(h),
+  industrial:  h => (h>=7&&h<=17 ? 0.66 : 0.45)
+};
+const dem = feeders.map(f => H.map(h => f.cap * prof[f.cat](h)));
+const sum = rows => H.map(h => rows.reduce((s,r) => s + r[h], 0));
+const total = sum(dem);
+const avail = H.map(h => h>=17&&h<=22 ? 26.5 : (h>=12&&h<=16 ? 30 : 33));
+const band = 0.44 * Math.sqrt(feeders.length);   // per-feeder RMSE, independent errors
+
+/* Greedy planner (same idea as src/planner.py), margin 0.08 */
+const M = 0.08, shed = feeders.map(() => H.map(() => 0));
+const runLen = (i,h) => { let k=0; while (h-1-k>=0 && shed[i][h-1-k]) k++; return k; };
+const loadAt = h => feeders.reduce((s,f,i) => shed[i][h] ? s : s + dem[i][h]*(1+0.12*Math.min(runLen(i,h),3)), 0);
+H.forEach(h => {
+  while (loadAt(h) > avail[h]*(1-M)) {
+    let best=-1, bc=1e9;
+    feeders.forEach((f,i) => { if (!f.crit && !shed[i][h] && f.w*dem[i][h] < bc) { bc = f.w*dem[i][h]; best = i; } });
+    if (best < 0) break; shed[best][h] = 1;
+  }
+});
+const after = H.map(loadAt);
+const shedMWh = feeders.map((f,i) => H.reduce((s,h) => s + (shed[i][h] ? dem[i][h] : 0), 0));
+const shedCost = feeders.map((f,i) => shedMWh[i]*f.w);
+const overload = H.filter(h => after[h] > avail[h]).length;
+
+/* ---------- SVG helpers (colours are CSS variables, so the theme switch needs no redraw) ---------- */
+const ns = v => v.toFixed(2);
+function lineChart(id, o) {
+  const W=o.w||900, Ht=o.h||320, L=56, R=18, T=16, B=44;
+  const xs=o.x, x0=xs[0], x1=xs[xs.length-1];
+  const X = v => L + (v-x0)/(x1-x0)*(W-L-R), Y = v => T + (1-(v-o.yMin)/(o.yMax-o.yMin))*(Ht-T-B);
+  let s = "";
+  for (let v=o.yMin; v<=o.yMax+1e-9; v+=o.yStep)
+    s += `<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:var(--line)" stroke-dasharray="4 4"/>
+          <text x="${L-8}" y="${Y(v)+4}" text-anchor="end" font-size="12" style="fill:var(--muted)">${o.yFmt?o.yFmt(v):v}</text>`;
+  o.xTicks.forEach(v => s += `<text x="${X(v)}" y="${Ht-B+18}" text-anchor="middle" font-size="12" style="fill:var(--muted)">${o.xFmt?o.xFmt(v):v}</text>`);
+  s += `<text x="${(W+L)/2}" y="${Ht-6}" text-anchor="middle" font-size="13" font-weight="bold" style="fill:var(--text)">${o.xLabel}</text>
+        <text transform="translate(15 ${(Ht-B+T)/2}) rotate(-90)" text-anchor="middle" font-size="13" font-weight="bold" style="fill:var(--text)">${o.yLabel}</text>`;
+  (o.marks||[]).forEach(i => { const w=(W-L-R)/(xs.length-1);
+    s += `<rect x="${X(xs[i])-w/2+1}" y="${Ht-B-6}" width="${w-2}" height="6" rx="2" style="fill:var(--bad)"/>`; });
+  (o.bands||[]).forEach(b => s += `<polygon style="fill:${b.c};opacity:.18" points="${
+    xs.map((v,i)=>X(v)+","+Y(b.hi[i])).join(" ")} ${xs.map((v,i)=>X(v)+","+Y(b.lo[i])).reverse().join(" ")}"/>`);
+  o.lines.forEach(l => {
+    const pts = l.step ? xs.flatMap((v,i)=>[[X(v-0.5),Y(l.y[i])],[X(v+0.5),Y(l.y[i])]]).map(p=>[Math.max(L,Math.min(W-R,p[0])),p[1]])
+                       : xs.map((v,i)=>[X(v),Y(l.y[i])]);
+    s += `<polyline fill="none" style="stroke:${l.c}" stroke-width="${l.wd||2.4}" ${l.dash?'stroke-dasharray="6 5"':''} stroke-linejoin="round" points="${pts.map(p=>p.join(",")).join(" ")}"/>`;
+    if (l.dots) xs.forEach((v,i)=> s += `<circle cx="${X(v)}" cy="${Y(l.y[i])}" r="3.5" style="fill:${l.c}"/>`);
+  });
+  if (o.vline) s += `<line x1="${X(o.vline.x)}" x2="${X(o.vline.x)}" y1="${T}" y2="${Ht-B}" style="stroke:var(--warn)" stroke-dasharray="5 4"/>
+        <text x="${X(o.vline.x)+6}" y="${T+14}" font-size="13" font-weight="bold" style="fill:var(--warn)">${o.vline.label}</text>`;
+  document.getElementById(id).innerHTML = s;
+}
+function barPair(id, groups, base, model, o) {
+  const W=440, Ht=240, L=48, R=12, T=42, B=34, Y = v => T + (1-v/o.yMax)*(Ht-T-B);
+  let s = "";
+  for (let v=0; v<=o.yMax+1e-9; v+=o.yStep)
+    s += `<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:var(--line)" stroke-dasharray="4 4"/>
+          <text x="${L-8}" y="${Y(v)+4}" text-anchor="end" font-size="12" style="fill:var(--muted)">${v.toFixed(o.dp)}</text>`;
+  const gw = (W-L-R)/groups.length, bw = 54;
+  groups.forEach((g,k) => {
+    const cx = L + gw*k + gw/2;
+    [[base[k],"var(--base-bar)",-bw-4,"Baseline"],[model[k],"var(--accent)",4,"Model"]].forEach(([v,c,dx,n]) => {
+      s += `<rect x="${cx+dx}" y="${Y(v)}" width="${bw}" height="${Y(0)-Y(v)}" rx="4" style="fill:${c}"/>
+            <text x="${cx+dx+bw/2}" y="${Y(v)-6}" text-anchor="middle" font-size="13" font-weight="bold" style="fill:var(--text)">${v.toFixed(3)}</text>`;
+    });
+    s += `<text x="${cx}" y="${Ht-12}" text-anchor="middle" font-size="13" font-weight="bold" style="fill:var(--text)">${g}</text>`;
+  });
+  s += `<rect x="${W-150}" y="4" width="10" height="10" rx="2" style="fill:var(--base-bar)"/><text x="${W-136}" y="13" font-size="12" style="fill:var(--muted)">Baseline</text>
+        <rect x="${W-80}" y="4" width="10" height="10" rx="2" style="fill:var(--accent)"/><text x="${W-66}" y="13" font-size="12" style="fill:var(--muted)">Model</text>`;
+  document.getElementById(id).innerHTML = s;
+}
+function hbars(id, items, color) {
+  const W=440, L=110, R=50, rowH=28, mx = Math.max(...items.map(i=>i[1]));
+  let s = "";
+  items.forEach(([n,v],k) => { const y = 8 + k*rowH, w = v/mx*(W-L-R);
+    s += `<text x="${L-8}" y="${y+15}" text-anchor="end" font-size="13" style="fill:var(--text)">${n}</text>
+          <rect x="${L}" y="${y+3}" width="${w}" height="16" rx="3" style="fill:${color}"/>
+          <text x="${L+w+6}" y="${y+16}" font-size="12" style="fill:var(--muted)">${(v*100).toFixed(1)}%</text>`; });
+  document.getElementById(id).innerHTML = s;
+}
+
+/* ---------- Forecast tab ---------- */
+lineChart("cFore", { x:H, yMin:0, yMax:45, yStep:5, xTicks:[0,3,6,9,12,15,18,21,23], xLabel:"Hour", yLabel:"MW",
+  bands:[{c:"var(--accent)", lo: total.map(v=>v-band), hi: total.map(v=>v+band)}],
+  lines:[{y:total, c:"var(--accent)"}, {y:avail, c:"var(--warn)", dash:1, step:1}],
+  marks: H.filter(h => total[h] > avail[h]) });
+document.getElementById("tFeed").innerHTML =
+  "<tr><th>Feeder</th><th style='text-align:left'>Type</th><th>Weight</th><th>Capacity MW</th><th>Peak MW</th><th>Peak / cap.</th><th>Daily MWh</th></tr>" +
+  feeders.map((f,i) => { const pk = Math.max(...dem[i]);
+    return `<tr><td>${f.id} ${f.crit?'<span class="pill">critical</span>':''}</td><td style="text-align:left">${f.cat}</td><td>${f.w.toFixed(1)}</td>
+      <td>${f.cap.toFixed(2)}</td><td>${ns(pk)}</td><td>${Math.round(pk/f.cap*100)}%</td><td>${dem[i].reduce((a,b)=>a+b,0).toFixed(1)}</td></tr>`; }).join("");
+
+/* ---------- Trip risk tab ---------- */
+const CUT = 0.145, blocks = ["00–06","06–12","12–18","18–24"];
+const risk = feeders.map((f,i) => [0,1,2,3].map(b => Math.min(0.48, 0.025 + 0.022*b + ((i*37+b*13)%11)/52 * (f.cat==="industrial"?1.3:1))));
+document.getElementById("tHeat").innerHTML = "<tr><th>Feeder</th>" + blocks.map(b=>`<th style="text-align:center">${b}</th>`).join("") + "</tr>" +
+  feeders.map((f,i) => `<tr><td>${f.id}</td>` + risk[i].map(p => { const a = Math.min(p/0.4,1)*0.85+0.05;
+    return `<td class="${p>=CUT?'flag':''}" style="background:rgba(var(--risk-rgb),${a});${a>0.55?'color:#fff':''}">${p.toFixed(2)}</td>`; }).join("") + "</tr>").join("");
+const topRisk = feeders.flatMap((f,i) => risk[i].map((p,b) => ({f:f.id, b:blocks[b], p}))).sort((a,b)=>b.p-a.p).slice(0,7);
+document.getElementById("tTop").innerHTML = "<tr><th>Feeder</th><th>Block</th><th>trip_prob</th><th>Flag</th></tr>" +
+  topRisk.map(r => `<tr><td>${r.f}</td><td>${r.b}</td><td>${r.p.toFixed(3)}</td><td style="color:${r.p>=CUT?'var(--bad)':'var(--muted)'}">${r.p>=CUT?'1':'0'}</td></tr>`).join("");
+
+/* ---------- Shedding plan tab ---------- */
+const kp = (k,v,d,c) => `<div class="kpi"><div class="k">${k}</div><div class="v" ${c?`style="color:${c}"`:''}>${v}</div><div class="d" style="color:var(--muted)">${d}</div></div>`;
+document.getElementById("planKpis").innerHTML =
+  kp("Shed energy", shedMWh.reduce((a,b)=>a+b,0).toFixed(1)+" <small>MWh</small>", "planned off hours") +
+  kp("Weighted cost", shedCost.reduce((a,b)=>a+b,0).toFixed(1), "MW × weight, replay rule 1") +
+  kp("Overload hours", overload, "on the forecast", overload ? "var(--bad)" : "var(--good)") +
+  kp("Feeder-hours shed", shed.flat().reduce((a,b)=>a+b,0), "of "+feeders.length*24) +
+  kp("Safety margin", "8 <small>%</small>", "chosen on validation");
+document.getElementById("tPlan").innerHTML =
+  "<tr><th></th>" + H.map(h=>`<th>${h}</th>`).join("") + "<th style='width:auto;padding:0 8px'>MWh</th><th style='width:auto;padding:0 8px'>Cost</th></tr>" +
+  feeders.map((f,i) => `<tr><td class="name">${f.id} <span style="color:var(--muted)">w ${f.w}</span></td>` +
+    H.map(h => `<td class="${f.crit?'crit':shed[i][h]?'off':(h>0&&shed[i][h-1]?'pick':'on')}" title="${f.id} hour ${h}: ${ns(dem[i][h])} MW"></td>`).join("") +
+    `<td class="sum">${shedMWh[i].toFixed(1)}</td><td class="sum">${shedCost[i].toFixed(1)}</td></tr>`).join("");
+lineChart("cAfter", { x:H, yMin:0, yMax:45, yStep:5, xTicks:[0,3,6,9,12,15,18,21,23], xLabel:"Hour", yLabel:"MW",
+  lines:[{y:total, c:"var(--muted)", wd:1.6, dash:1}, {y:after, c:"var(--accent)"}, {y:avail, c:"var(--warn)", dash:1, step:1}],
+  marks: H.filter(h => after[h] > avail[h]) });
+
+/* ---------- Model performance tab (real values) ---------- */
+barPair("cRmse", ["Fold A","Fold B"], [0.725, 0.968], [0.346, 0.438], {yMax:1.0, yStep:0.25, dp:2});
+barPair("cAuc",  ["Fold A","Fold B"], [0.685, 0.700], [0.765, 0.800], {yMax:1.0, yStep:0.25, dp:2});
+const mg = [0,0.02,0.04,0.06,0.08,0.10,0.12,0.15,0.18,0.22,0.26,0.30];
+const mc = [443825,357653,307332,282033,276787,284198,297937,330921,368146,428073,493386,559925].map(v=>v/1000);
+lineChart("cMargin", { x:mg, yMin:200, yMax:600, yStep:100, h:300, xTicks:[0,0.05,0.1,0.15,0.2,0.25,0.3], xFmt:v=>v.toFixed(2),
+  yFmt:v=>v+"k", xLabel:"Safety margin", yLabel:"Replay cost", lines:[{y:mc, c:"var(--accent)", dots:1}],
+  vline:{x:0.08, label:"chosen 0.08 → 277k"} });
+hbars("cFb", [["mean7",.4006],["lag7",.3026],["max7",.1056],["med7",.0599],["dow",.0315],["feeder_idx",.0217],["holiday",.0202],["w_temp_c_diff",.0072]], "var(--accent)");
+hbars("cFa", [["rate_fb",.388],["pred_cap",.1681],["trips1",.105],["w_tmean",.0343],["w_temp_bmax",.0322],["w_wind_bmax",.0311],["trips7",.0283],["rate_f",.0249]], "var(--accent-2)");
 </script>
 </body>
 </html>
