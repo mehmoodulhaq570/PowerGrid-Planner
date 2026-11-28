@@ -1,22 +1,22 @@
 # Session notes — FEEDER-24 (Technoverse 5.0, 28 Nov 2026, deadline 6:00 PM)
 
 ## Done
-- Read problem PDF and did first EDA of data in FEEDER-24_data/data.
+- Read the PDF. COMPETITION_INFO.md (rules + data), PLAN.md (architecture), CLAUDE.md (project rules).
+- Data moved to dataset/raw. Cleaning done: src/clean.py -> dataset/processed (about 10 s).
+- dataset/DATA_CLEANING.md explains every step. MODEL_CARD.md started (data prep section).
 
-## Data findings so far
-- Meter `ts` is UTC; PKT = UTC+5 (peak load at UTC 13-14 = PKT 18-19).
-- 7 feeders (F04, F05, F13, F15, F24, F26, F33) report load in kW (~1000x) for part of the train period. Test has none.
-- 2,273 exact duplicate meter rows. Missing hours (some feeders have only ~3.6k of 11.7k rows).
-- 32k rows with load=0 and voltage=0: feeder was off (shed/trip). Demand target must not learn from these.
-- Shedding log: dates DD/MM/YYYY, some slots cross midnight.
-- Train complaints_24h looks leaky (mean 6.7 when trip=1 vs 2.2); test is a 00:00 snapshot.
-- Trip base rate ~5.3%, higher in blocks 2-3.
-
-- Full reference doc in COMPETITION_INFO.md (PDF + dataset + data issues).
+## Key cleaning facts
+- Task B target = `demand` (ok hours only, 370k). History features = `load_filled`.
+- Task A feature = `complaints_prev` (leak-free). Never use `complaints_24h_leaky` or trip `cause`.
+- Pick-up in data matches rule 3 exactly (1.12 / 1.24 / 1.36).
+- F12 split into F12 + F40 on 2026-02-01.
+- clean_folder(split_dir, feeders) works on any test-style folder (for the app).
 
 ## Left to do
-- Task A, B, C models; MVP app; MODEL_CARD.md.
+- Features + validation windows (7 days history -> 1 target day, focus Jul-Oct 2025).
+- Task B model, Task A model + cut-off, Task C planner + replay simulator.
+- Streamlit app, MODEL_CARD.md, submissions (max 6).
 
 ## Decisions
-- Solo participant. Plan and architecture are in PLAN.md.
-- Stack: pandas + LightGBM + greedy shedding planner + Streamlit app.
+- Solo. Stack: pandas + LightGBM + greedy shedding planner + Streamlit.
+- Outliers (> 1.5 x capacity, 10 rows) excluded to be safe.

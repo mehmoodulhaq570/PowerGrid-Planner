@@ -18,5 +18,7 @@ Competition project. Deadline 6:00 PM, 28 Nov 2026. Solo.
 - Keep `MODEL_CARD.md` updated as we go.
 
 ## Working
-- Raw data in `FEEDER-24_data/data/` is read-only.
+- Raw data in `dataset/raw/` is read-only. Cleaned data is in `dataset/processed/` (made by `python src/clean.py`).
+- `dataset/DATA_CLEANING.md` explains every cleaning step. Use `demand` as the Task B target and `complaints_prev` (never `complaints_24h_leaky`) for Task A.
 - Prefer small, fast models (size and speed are judged).
+- All plots use `src/plot_style.py` (`style()` and `save()`), copied from the user's Solar FYP project style: serif font, bold titles and labels, dashed grid, 300 dpi.

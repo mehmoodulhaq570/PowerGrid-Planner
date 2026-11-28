@@ -164,7 +164,8 @@ Half a page. Must cover:
 
 ## Part 5 — The Dataset
 
-Location: `FEEDER-24_data/data/`. Times are PKT unless a column says otherwise.
+Location: `dataset/raw/` (the PDF calls it `data/`). Cleaned copy in `dataset/processed/`, see `dataset/DATA_CLEANING.md`.
+Times are PKT unless a column says otherwise.
 
 ```
 data/
@@ -414,9 +415,11 @@ For the demand target, these hours should be corrected or dropped.
 
 ### 6.7 Feeders may be rearranged
 
-The PDF says feeders get rearranged. Not yet confirmed in the data.
-To check: sudden lasting jumps in a feeder's level, or changes in station totals.
-Monthly mean load changes up to 4–5× across the year, mostly from season (summer AC load).
+Confirmed: F12 was split on 2026-02-01. Part of its area moved to the new feeder F40 (same station GS2).
+F12 dropped from about 2.68 to 1.50 MW, and F40 took about 1.17 MW, so the sum is unchanged.
+No other feeder shows a rearrangement. Monthly mean load changes up to 4–5× across the year, mostly from season.
+Also found in cleaning: stuck meters (same value repeated for up to 37 hours), and the trip `cause`
+column carries no real information. See `dataset/DATA_CLEANING.md`.
 
 ### 6.8 `complaints_24h` may leak the answer
 

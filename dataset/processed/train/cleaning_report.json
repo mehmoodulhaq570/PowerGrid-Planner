@@ -1,0 +1,100 @@
+{
+  "folder": "D:\\Projects\\ML Competition\\dataset\\raw\\train",
+  "shedding": {
+    "rows": 24312,
+    "duplicates": 0,
+    "unparsable": 0,
+    "cross_midnight": 1078,
+    "half_hour_starts": 6909,
+    "durations": {
+      "1.0": 18960,
+      "2.0": 5352
+    }
+  },
+  "trips": {
+    "rows": 4298,
+    "duplicates": 0,
+    "invalid": 0,
+    "cause": {
+      "overload": 1313,
+      "equipment": 1047,
+      "weather": 1046,
+      "unknown": 892
+    },
+    "outage_hours_median": 2.33
+  },
+  "meter": {
+    "rows_raw": 456963,
+    "exact_duplicates_dropped": 2273,
+    "conflicting_duplicates_dropped": 0,
+    "kw_readings_fixed": 35684,
+    "kw_by_feeder": {
+      "F04": {
+        "n": 5489,
+        "until": "2025-11-01 04:00:00"
+      },
+      "F05": {
+        "n": 4347,
+        "until": "2025-09-08 22:00:00"
+      },
+      "F13": {
+        "n": 5552,
+        "until": "2025-10-27 12:00:00"
+      },
+      "F15": {
+        "n": 7261,
+        "until": "2026-01-21 17:00:00"
+      },
+      "F24": {
+        "n": 3860,
+        "until": "2025-08-21 04:00:00"
+      },
+      "F26": {
+        "n": 4893,
+        "until": "2025-10-26 01:00:00"
+      },
+      "F33": {
+        "n": 4282,
+        "until": "2025-09-21 08:00:00"
+      }
+    },
+    "missing_hours": 4741,
+    "grid_hours": 459431,
+    "off_hours_zero_reading": 32218,
+    "off_hours_without_log": 4271,
+    "logged_full_off_but_reading": 321,
+    "stuck_hours": 5890,
+    "outlier_hours": 6,
+    "rearranged_hours": 8088,
+    "status_counts": {
+      "ok": 370409,
+      "off": 32218,
+      "partial": 21338,
+      "pickup": 19856,
+      "rearranged": 5721,
+      "stuck": 5145,
+      "missing": 4741,
+      "outlier": 3
+    },
+    "target_hours": 370409
+  },
+  "weather": {
+    "rows": 11688,
+    "duplicates": 0,
+    "hours_filled": 0,
+    "forecast_hours": 0
+  },
+  "task_a_train": {
+    "rows": 76572,
+    "positives": 4057,
+    "trip_rate": 0.053,
+    "complaints_prev_missing": 160
+  },
+  "fill_methods": {
+    "real": 376130,
+    "same_hour_median": 46466,
+    "short_gap": 36184,
+    "profile_interp": 602,
+    "empty": 49
+  }
+}

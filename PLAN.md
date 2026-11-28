@@ -114,7 +114,7 @@ on validation days and pick the safety margin from data.
 | 12:30–1:30 | Cleaning + simple baseline for A and B. First submission. |
 | 1:30–3:00 | Validation setup, LightGBM for A and B. |
 | 3:00–4:00 | Task C planner + cost simulator. Submit A+B+C. |
-| 4:00–5:15 | Streamlit app. Test it on `data/test` as a new folder. |
+| 4:00–5:15 | Streamlit app. Test it on `dataset/raw/test` as a new folder. |
 | 5:15–5:45 | Model card, final submission, zip code. |
 | 5:45–6:00 | Buffer. |
 
@@ -129,7 +129,10 @@ on validation days and pick the safety margin from data.
 
 ```
 ML Competition/
-  FEEDER-24_data/data/   raw data (do not edit)
+  dataset/
+    raw/                 raw data (do not edit)
+    processed/           cleaned data from src/clean.py
+    DATA_CLEANING.md     what cleaning does and why
   src/
     clean.py
     features.py
