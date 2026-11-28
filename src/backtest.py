@@ -42,53 +42,62 @@ CASES = {   # name: (period, first target day, step in days)  -> 10 windows each
 }
 
 
-def train_heldout(period: str) -> Path:
+def train_heldout(period: str, src: Path = MODELS, tag: str = "", oof: Path = None) -> Path:
+    """Train models without the period, with the same settings as the models in `src`.
+    tag="_v1" + src=models_v1 rebuilds the Submission #1 setup (single B model, single A seed, no spread)."""
     import lightgbm as lgb
     from train_a import SEEDS, add_rates, block_pred_features, fit as fit_a
     from train_b import fit as fit_b, prep, save_profile
 
     lo, hi = map(pd.Timestamp, PERIODS[period])
-    out = BT / f"models_{period}"
+    out = BT / f"models_{period}{tag}"
     keep = lambda d: (d < lo) | (d > hi)
     df = prep(pd.read_parquet(FEAT / "train_b.parquet"))
     d = df[df["y"].notna() & df["level7"].notna() & keep(df["date"])]
     if out.exists() and "--retrain" not in sys.argv:          # reuse held-out models from an earlier run
         save_profile(d, out)
-        shutil.copy(MODELS / "task_c.json", out / "task_c.json")
+        shutil.copy(src / "task_c.json", out / "task_c.json")
         return out
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
 
-    bm = json.loads((MODELS / "task_b_meta.json").read_text())
+    bm = json.loads((src / "task_b_meta.json").read_text())
+    if "members" not in bm:     # Submission #1 format: one raw model
+        bm["members"] = [dict(name="raw", target=bm.get("target", "raw"), file="task_b.txt", rounds=bm["rounds"])]
     for m in bm["members"]:
         b = fit_b(d, None, bm["features"], m["target"], m["rounds"])
         b.save_model(str(out / m["file"]))
     (out / "task_b_meta.json").write_text(json.dumps(bm))
     save_profile(d, out)
 
-    am = json.loads((MODELS / "task_a_meta.json").read_text())
+    am = json.loads((src / "task_a_meta.json").read_text())
     fa = pd.read_parquet(FEAT / "train_a.parquet")
     fb = pd.read_parquet(FEAT / "train_b.parquet").merge(
-        pd.read_parquet(FEAT / "train_b_oof.parquet")[["date", "feeder_id", "hour", "pred_oof"]],
+        pd.read_parquet(oof or FEAT / "train_b_oof.parquet")[["date", "feeder_id", "hour", "pred_oof"]],
         on=["date", "feeder_id", "hour"], how="left")
     fa = fa.merge(block_pred_features(fb, fb["pred_oof"].values), on=["date", "feeder_id", "block"], how="left")
     da = fa[fa["y"].notna() & keep(fa["date"])]
     full = add_rates(da, da)
     spw = am["params"].get("scale_pos_weight", 1.0)
+    am.setdefault("files", ["task_a.txt"])
     for f, s in zip(am.get("files", ["task_a.txt"]), SEEDS):
         fit_a(full, am["features"], rounds=am["rounds"], seed=s, spw=spw).save_model(str(out / f))
     full.groupby(["feeder_id", "block"])[["rate_f", "rate_fb"]].first().reset_index().to_parquet(
         out / "task_a_rates.parquet", index=False)
     am["prior"] = float(da["y"].mean())
     (out / "task_a_meta.json").write_text(json.dumps(am, default=float))
-    shutil.copy(MODELS / "task_c.json", out / "task_c.json")
+    shutil.copy(src / "task_c.json", out / "task_c.json")
     return out
 
 
 def main():
     t0 = time.time()
     only = [a for a in sys.argv[1:] if not a.startswith("--")]
+    v1 = "--v1" in sys.argv          # Submission #1 models (for the local scoreboard)
+    tag = "_v1" if v1 else ""
+    src = ROOT / "models_v1" if v1 else MODELS
+    oof = ROOT / "models_v1" / "train_b_oof.parquet" if v1 else None
     mdirs = {}
     rows = []
     for name, (period, start, step) in CASES.items():
@@ -96,10 +105,10 @@ def main():
             continue
         if period not in mdirs:
             print(f"training held-out models for {period} ...", flush=True)
-            mdirs[period] = train_heldout(period)
+            mdirs[period] = train_heldout(period, src, tag, oof)
         days = pd.date_range(start, periods=10, freq=f"{step}D")
         case = make_case(name, days, seed=len(rows))
-        sub = case / "submission"
+        sub = case / f"submission{tag}"
         predict.run(case / "test", sub, log=lambda *a: None, models_dir=mdirs[period])
         r = score(case, sub)
         r["case"] = name
@@ -115,7 +124,7 @@ def main():
     summary = pd.concat([t, t.agg(["mean", "std"])])
     print("\n" + summary.round(3).to_string())
     BT.mkdir(exist_ok=True)
-    summary.to_csv(BT / "backtest_results.csv")
+    summary.to_csv(BT / f"backtest_results{tag}.csv")
     print(f"\nsaved backtest/backtest_results.csv  ({time.time() - t0:.0f}s)")
 
 

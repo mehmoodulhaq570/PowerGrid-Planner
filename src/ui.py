@@ -30,8 +30,9 @@ def css(p: dict) -> str:
   --text:{p['text']}; --muted:{p['muted']}; --accent:{p['accent']}; --accent-2:{p['accent2']}; --warn:{p['warn']};
   --bad:{p['bad']}; --good:{p['good']}; --risk-rgb:{p['risk']}; --crit:{p['crit']}; }}
 .stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {{ background: var(--bg); color: var(--text); }}
-[data-testid="stHeader"] {{ height: 0; }}
-.block-container {{ padding-top: 1.2rem; padding-bottom: 3rem; max-width: 1280px; }}
+[data-testid="stHeader"] {{ background: transparent; }}
+[data-testid="stToolbar"], [data-testid="stDecoration"] {{ display: none; }}
+.block-container {{ padding-top: 1.6rem; padding-bottom: 3rem; max-width: 1280px; }}
 [data-testid="stSidebar"] > div:first-child {{ background: var(--panel); border-right: 1px solid var(--line); }}
 .stApp p, .stApp li, .stApp label, .stApp span, .stApp div {{ color: inherit; }}
 [data-testid="stSidebar"] * {{ color: var(--text); }}
@@ -70,6 +71,8 @@ def css(p: dict) -> str:
 .status {{ font-size:13px; color:var(--good) !important; display:flex; gap:6px; align-items:center; margin-top:6px; }}
 .dot {{ width:8px; height:8px; border-radius:50%; background:var(--good); box-shadow:0 0 0 3px color-mix(in srgb, var(--good) 25%, transparent); }}
 .steps {{ margin:4px 0 0; padding:0; list-style:none; font-size:12px; color:var(--muted) !important; }}
+.steps li {{ font-size:12px !important; margin:0 !important; color:var(--muted) !important; }}
+.stDownloadButton button p, .stButton button p {{ font-size:13px !important; }}
 .steps li::before {{ content:"\\2713  "; color:var(--good); }}
 
 .kpis {{ display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:12px; margin:6px 0 14px; }}
@@ -161,6 +164,18 @@ def sparkline(total, avail, short):
 
 
 # ---------------------------------------------------------------- charts (matplotlib + plot_style)
+def to_html(fig, p):
+    """PNG embedded in the page (no media files, so charts never go missing after a rerun)."""
+    import base64
+    import io
+    buf = io.BytesIO()
+    fig.savefig(buf, format="png", dpi=110, facecolor=p["card"])
+    plt.close(fig)
+    b64 = base64.b64encode(buf.getvalue()).decode()
+    return (f'<div class="card" style="padding:8px"><img src="data:image/png;base64,{b64}" '
+            f'style="width:100%;display:block"/></div>')
+
+
 def _fig(p, w=11, h=3.6):
     fig, ax = plt.subplots(figsize=(w, h), dpi=110)
     fig.patch.set_facecolor(p["card"])
