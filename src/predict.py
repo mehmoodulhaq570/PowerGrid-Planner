@@ -57,25 +57,35 @@ def check_folder(folder: Path) -> list[str]:
     return problems
 
 
+def load_b():
+    meta = json.loads((MODELS / "task_b_meta.json").read_text())
+    members = meta.get("members") or [dict(name="raw", target=meta.get("target", "raw"), file="task_b.txt")]
+    return dict(b=[(m["target"], lgb.Booster(model_file=str(MODELS / m["file"]))) for m in members], b_meta=meta)
+
+
+def load_a():
+    meta = json.loads((MODELS / "task_a_meta.json").read_text())
+    files = meta.get("files") or ["task_a.txt"]
+    return dict(a=[lgb.Booster(model_file=str(MODELS / f)) for f in files], a_meta=meta,
+                rates=pd.read_parquet(MODELS / "task_a_rates.parquet"))
+
+
 def load_models():
-    need = ["task_b.txt", "task_b_meta.json", "task_a.txt", "task_a_meta.json", "task_a_rates.parquet",
-            "task_c.json"]
+    need = ["task_b_meta.json", "task_a_meta.json", "task_a_rates.parquet", "task_c.json"]
     miss = [n for n in need if not (MODELS / n).exists()]
     if miss:
         raise FileNotFoundError(f"Models not found ({miss}). Run src/train_b.py, src/train_a.py, src/tune_c.py.")
-    return dict(
-        b=lgb.Booster(model_file=str(MODELS / "task_b.txt")),
-        b_meta=json.loads((MODELS / "task_b_meta.json").read_text()),
-        a=lgb.Booster(model_file=str(MODELS / "task_a.txt")),
-        a_meta=json.loads((MODELS / "task_a_meta.json").read_text()),
-        rates=pd.read_parquet(MODELS / "task_a_rates.parquet"),
-        c=json.loads((MODELS / "task_c.json").read_text()),
-    )
+    return dict(**load_b(), **load_a(), c=json.loads((MODELS / "task_c.json").read_text()))
 
 
 def predict_b(fb, M):
-    X = fb.assign(feeder_idx=fb["feeder_id"].str[1:].astype(int))
-    return np.clip(M["b"].predict(X[M["b_meta"]["features"]]), 0, None)
+    """Average of the Task B members (raw MW and/or relative-to-level targets)."""
+    X = fb.assign(feeder_idx=fb["feeder_id"].str[1:].astype(int))[M["b_meta"]["features"]]
+    ps = []
+    for kind, m in M["b"]:
+        p = m.predict(X)
+        ps.append(p * fb["level7"].values if kind == "relative" else p)
+    return np.clip(np.mean(ps, axis=0), 0, None)
 
 
 def predict_a(fa, fb, pred_b, M):
@@ -83,7 +93,8 @@ def predict_a(fa, fb, pred_b, M):
     a = a.merge(M["rates"], on=["feeder_id", "block"], how="left")
     prior = M["a_meta"]["prior"]
     a = a.fillna({"rate_f": prior, "rate_fb": prior})
-    return a, M["a"].predict(a[M["a_meta"]["features"]])
+    X = a[M["a_meta"]["features"]]
+    return a, np.mean([m.predict(X) for m in M["a"]], axis=0)
 
 
 def run(folder, out_dir=None, log=print):
@@ -119,8 +130,8 @@ def run(folder, out_dir=None, log=print):
                     on="feeder_id", how="left")
     det = det.merge(supply, on=["window_id", "grid_station", "date", "hour"], how="left")
     det["demand_mw"] = det["demand_mw"].fillna(0)
-    margin = M["c"]["margin"]
-    det = plan_all(det, margin=margin).sort_values("row_id").reset_index(drop=True)
+    margin, spread = M["c"]["margin"], M["c"].get("spread", 0.0)
+    det = plan_all(det, margin=margin, spread=spread).sort_values("row_id").reset_index(drop=True)
 
     # plan cost if the forecast were exactly right (the real cost needs real demand)
     _, cost = replay_all(det.assign(demand_true=det["demand_mw"]))

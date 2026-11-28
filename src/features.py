@@ -250,10 +250,23 @@ def features_a(p: Panel, fb: pd.DataFrame) -> pd.DataFrame:
 
     n_i, f_i, b_i = np.meshgrid(np.arange(N), np.arange(F), np.arange(4), indexing="ij")
     tb7 = p.TRIPC.sum(2)                         # (N,F,4) trips in this block over 7 days
+    # improvement round: more trip-history clues
+    flat = p.TRIPC.reshape(N, F, HIST * 4)       # 28 history blocks, oldest first
+    has = flat > 0
+    last = np.where(has.any(2), HIST * 4 - 1 - np.argmax(has[:, :, ::-1], axis=2), -1)   # index of last trip block
+    since = np.where(last >= 0, HIST * 4 - last, 40)                                      # blocks before target day
+    off1 = p.OFF[:, :, -1].sum(2)                 # zero-reading hours yesterday
+    vmin = _nan(np.nanmin, p.VOLT.reshape(N, F, -1), 2)
     extra = pd.DataFrame({
         "date": p.target_date[n_i.ravel()], "feeder_id": fb["feeder_id"].unique()[f_i.ravel()],
         "block": b_i.ravel(), "trips7_b": tb7[n_i, f_i, b_i].ravel(),
         "complaints": p.COMP[n_i, f_i].ravel(),
+        "trips1_b": p.TRIPC[:, :, -1][n_i, f_i, b_i].ravel(),           # same block yesterday
+        "trips3": p.TRIPC[:, :, -3:].sum((2, 3))[n_i, f_i].ravel(),     # last 3 days
+        "trip_days7": (p.TRIPC.sum(3) > 0).sum(2)[n_i, f_i].ravel(),    # days with a trip
+        "blocks_since_trip": (since[n_i, f_i] + b_i).ravel(),            # up to the target block
+        "off_hours1": off1[n_i, f_i].ravel(),
+        "volt7_min": vmin[n_i, f_i].ravel(),
     })
     if p.YA is not None:
         extra["y"] = p.YA[n_i, f_i, b_i].ravel()

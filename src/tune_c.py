@@ -24,11 +24,12 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from features import FEAT, FOLDS, PROC, features_b, test_panel  # noqa: E402
 from planner import plan_station  # noqa: E402
-from predict import MODELS, ROOT, predict_b  # noqa: E402
+from predict import MODELS, ROOT, load_b, predict_b  # noqa: E402
 from replay import replay_station  # noqa: E402
-import lightgbm as lgb  # noqa: E402
 
-MARGINS = [0.0, 0.02, 0.04, 0.06, 0.08, 0.10, 0.12, 0.15, 0.18, 0.22, 0.26, 0.30]
+# run 1 (spread 0): margins 0..0.30 tried, best 0.08 on both folds; outside 0.02-0.15 clearly worse.
+MARGINS = [0.04, 0.06, 0.08, 0.10, 0.12]
+SPREADS = [0.0, 0.5, 1.0, 2.0, 4.0]
 rng = np.random.default_rng(42)
 
 
@@ -37,9 +38,7 @@ def test_ratios(feeders, cal):
            for k in ["meter", "weather", "trips", "task_a", "task_b", "station_supply"]}
     p = test_panel(res, feeders)
     fb = features_b(p, feeders, cal)
-    M = dict(b=lgb.Booster(model_file=str(MODELS / "task_b.txt")),
-             b_meta=json.loads((MODELS / "task_b_meta.json").read_text()))
-    fb["pred"] = predict_b(fb, M)
+    fb["pred"] = predict_b(fb, load_b())
     st = fb.merge(feeders[["feeder_id", "grid_station"]], on="feeder_id").groupby(
         ["window_id", "grid_station", "hour"])["pred"].sum().reset_index()
     st = st.merge(res["station_supply"], on=["window_id", "grid_station", "hour"])
@@ -109,22 +108,34 @@ def main():
         oracle = replay_station(c["T"], plan_station(c["T"], c["A"], c["w"], c["c"], 0.0), c["A"], c["w"], c["c"])
         r = dict(fold=c["fold"], no_shed=base, oracle=oracle)
         for mg in MARGINS:
-            r[mg] = replay_station(c["T"], plan_station(c["P"], c["A"], c["w"], c["c"], mg), c["A"], c["w"], c["c"])
+            for sp in SPREADS:
+                r[(mg, sp)] = replay_station(c["T"], plan_station(c["P"], c["A"], c["w"], c["c"], mg, sp),
+                                             c["A"], c["w"], c["c"])
         rows.append(r)
     res = pd.DataFrame(rows)
     tab = res.groupby("fold").sum(numeric_only=True).T
     tab["total"] = tab.sum(1)
-    print("\ntotal cost per plan (lower is better):")
-    print(tab.round(0).to_string())
-    costs = tab.loc[MARGINS, "total"]
-    best = float(costs.idxmin())
-    print(f"\nBEST margin {best}: cost {costs.min():.0f} vs no-shed {tab.loc['no_shed', 'total']:.0f}, "
+    grid = tab.drop(index=["no_shed", "oracle"])
+    print("\ntotal cost (rows: margin, columns: spread), lower is better:")
+    print(pd.Series(grid["total"].values, index=pd.MultiIndex.from_tuples(grid.index)).unstack().round(0).to_string())
+    # best margin with spread 0 (run-1 planner) vs best overall; spread kept only if better on both folds
+    no_sp = grid[[i[1] == 0.0 for i in grid.index]]
+    b0 = no_sp["total"].idxmin()
+    b1 = grid["total"].idxmin()
+    if b1 != b0 and not all(grid.loc[[b1], f].values[0] < grid.loc[[b0], f].values[0] for f in ["A", "B"]):
+        b1 = b0
+    margin, spread = float(b1[0]), float(b1[1])
+    best_cost = float(grid.loc[[b1], "total"].values[0])
+    print(f"\nspread 0 best: margin {b0[0]} cost {no_sp['total'].min():.0f}")
+    print(f"CHOSEN margin {margin}, spread {spread}: cost {best_cost:.0f} (A {grid.loc[[b1], 'A'].values[0]:.0f}, "
+          f"B {grid.loc[[b1], 'B'].values[0]:.0f}) vs no-shed {tab.loc['no_shed', 'total']:.0f}, "
           f"perfect-forecast plan {tab.loc['oracle', 'total']:.0f}  ({time.time() - t0:.0f}s)")
 
     (MODELS / "task_c.json").write_text(json.dumps(dict(
-        margin=best, costs={str(k): float(x) for k, x in costs.items()},
+        margin=margin, spread=spread, cost=best_cost,
+        costs={f"{k[0]}|{k[1]}": float(x) for k, x in grid["total"].items()},
         no_shed=float(tab.loc["no_shed", "total"]), oracle=float(tab.loc["oracle", "total"]),
-        per_fold={f: {str(k): float(tab.loc[k, f]) for k in MARGINS} for f in ["A", "B"]},
+        best_spread0=dict(margin=float(b0[0]), cost=float(no_sp["total"].min())),
         test_supply_ratio_quantiles=q, station_days=len(cases)), indent=2))
     for name in ["feeders.csv", "calendar.csv"]:          # keep a copy with the models for new folders
         shutil.copy(ROOT / "dataset" / "raw" / name, MODELS / name)

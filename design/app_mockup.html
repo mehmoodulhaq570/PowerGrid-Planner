@@ -98,7 +98,28 @@
   .vs b { display: block; font-size: 22px; color: var(--text); }
   .vs b.up { color: var(--good); }
 
-  @media (max-width: 1000px) { .kpis { grid-template-columns: repeat(3, 1fr); } .grid2 { grid-template-columns: 1fr; } }
+  /* Overview */
+  .stations { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
+  .st { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; box-shadow: var(--shadow); cursor: pointer; transition: border-color .15s, transform .15s; }
+  .st:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .st .top { display: flex; justify-content: space-between; align-items: center; }
+  .st .name { font-family: "Times New Roman", Times, serif; font-size: 19px; font-weight: bold; }
+  .st .meta { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .chip { font-size: 11px; font-weight: 600; padding: 2px 9px; border-radius: 999px; }
+  .chip.ok { color: var(--good); background: color-mix(in srgb, var(--good) 15%, transparent); }
+  .chip.shed { color: var(--warn); background: color-mix(in srgb, var(--warn) 15%, transparent); }
+  .chip.bad { color: var(--bad); background: color-mix(in srgb, var(--bad) 15%, transparent); }
+  .st .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; margin-top: 6px; }
+  .st .stats div { font-size: 11px; color: var(--muted); }
+  .st .stats b { display: block; font-size: 16px; color: var(--text); font-variant-numeric: tabular-nums; }
+  .st .open { margin-top: 10px; font-size: 12px; color: var(--accent); font-weight: 600; }
+  .strip { table-layout: fixed; min-width: 760px; }
+  .strip td { padding: 0; height: 26px; border: 2px solid var(--card); border-radius: 4px; text-align: center; font-size: 11px; }
+  .strip td.name { text-align: left; padding-right: 10px; font-weight: 600; font-size: 13px; border: 0; white-space: nowrap; }
+  .strip th { color: var(--muted); font-weight: 400; font-size: 11px; text-align: center; padding: 0 0 4px; border: 0; }
+
+  @media (max-width: 1200px) { .stations { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 1000px) { .stations { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kpis { grid-template-columns: repeat(3, 1fr); } .grid2 { grid-template-columns: 1fr; } }
   @media (max-width: 760px) {
     .app { flex-direction: column; } aside { width: 100%; min-height: 0; border-right: 0; border-bottom: 1px solid var(--line); }
     main { padding: 16px; } .kpis { grid-template-columns: repeat(2, 1fr); }
@@ -133,7 +154,7 @@
 
     <h3>View</h3>
     <label>Grid station</label>
-    <select><option>GS1 (8 feeders)</option><option>GS2</option><option>GS3</option><option>GS4</option><option>GS5</option></select>
+    <select id="selStation"><option value="GS1">GS1 (8 feeders)</option><option value="GS2">GS2 (9 feeders)</option><option value="GS3">GS3 (8 feeders)</option><option value="GS4">GS4 (8 feeders)</option><option value="GS5">GS5 (7 feeders)</option></select>
     <label>Day</label>
     <select><option>Window 3 · target day</option><option>Window 4 · target day</option></select>
 
@@ -153,14 +174,27 @@
     </div>
 
     <div class="tabs">
-      <button class="tab active" data-tab="t1">Forecast</button>
+      <button class="tab active" data-tab="t0">Overview</button>
+      <button class="tab" data-tab="t1">Forecast</button>
       <button class="tab" data-tab="t2">Trip risk</button>
       <button class="tab" data-tab="t3">Shedding plan</button>
       <button class="tab" data-tab="t4">Model performance</button>
     </div>
 
+    <!-- ===== Overview ===== -->
+    <section class="panel active" id="t0">
+      <div class="kpis" id="ovKpis"></div>
+      <div class="stations" id="ovCards"></div>
+      <div class="card">
+        <h2>Supply shortfall by station and hour</h2>
+        <div class="cap">Forecast demand minus available power, in MW · empty = enough power · number = MW short before shedding</div>
+        <div class="scroll"><table class="strip" id="ovStrip"></table></div>
+        <div class="scale">0 MW <span class="bar" style="background:linear-gradient(90deg, color-mix(in srgb, var(--warn) 25%, transparent), var(--bad))"></span> 8+ MW short</div>
+      </div>
+    </section>
+
     <!-- ===== Forecast ===== -->
-    <section class="panel active" id="t1">
+    <section class="panel" id="t1">
       <div class="card">
         <h2>Station demand vs available power</h2>
         <div class="cap">GS1 · sum of 8 feeder forecasts · band = ±1 validation RMSE per feeder</div>
@@ -417,6 +451,83 @@ lineChart("cMargin", { x:mg, yMin:200, yMax:600, yStep:100, h:300, xTicks:[0,0.0
   vline:{x:0.08, label:"chosen 0.08 → 277k"} });
 hbars("cFb", [["mean7",.4006],["lag7",.3026],["max7",.1056],["med7",.0599],["dow",.0315],["feeder_idx",.0217],["holiday",.0202],["w_temp_c_diff",.0072]], "var(--accent)");
 hbars("cFa", [["rate_fb",.388],["pred_cap",.1681],["trips1",.105],["w_tmean",.0343],["w_temp_bmax",.0322],["w_wind_bmax",.0311],["trips7",.0283],["rate_f",.0249]], "var(--accent-2)");
+
+/* ---------- Overview tab (real feeder lists, made-up day) ---------- */
+const ALL = {
+  GS1: [["F01","residential",8.83,1.0,0], ["F06","commercial",3.54,2.0,0], ["F11","residential",6.04,1.0,0], ["F16","residential",5.81,10.0,1], ["F21","commercial",7.0,2.0,0], ["F26","commercial",5.09,2.0,0], ["F31","industrial",9.8,3.0,0], ["F36","residential",6.68,1.0,0]],
+  GS2: [["F02","residential",5.07,1.0,0], ["F07","residential",8.49,1.0,0], ["F12","mixed",9.11,1.5,0], ["F17","industrial",3.83,3.0,0], ["F22","residential",8.41,10.0,1], ["F27","industrial",8.17,3.0,0], ["F32","residential",6.25,1.0,0], ["F37","commercial",8.25,2.0,0], ["F40","commercial",4.63,2.0,0]],
+  GS3: [["F03","mixed",8.58,1.5,0], ["F08","commercial",9.43,10.0,1], ["F13","industrial",10.89,3.0,0], ["F18","residential",9.8,1.0,0], ["F23","residential",8.9,1.0,0], ["F28","residential",4.47,1.0,0], ["F33","residential",8.25,1.0,0], ["F38","industrial",7.33,3.0,0]],
+  GS4: [["F04","mixed",6.71,10.0,1], ["F09","mixed",7.06,1.5,0], ["F14","commercial",3.37,2.0,0], ["F19","residential",9.28,1.0,0], ["F24","industrial",9.52,3.0,0], ["F29","commercial",7.26,2.0,0], ["F34","mixed",7.58,1.5,0], ["F39","mixed",5.17,1.5,0]],
+  GS5: [["F05","commercial",3.9,10.0,1], ["F10","industrial",8.02,3.0,0], ["F15","residential",7.23,1.0,0], ["F20","residential",5.34,1.0,0], ["F25","commercial",8.21,2.0,0], ["F30","residential",8.88,1.0,0], ["F35","industrial",4.4,3.0,0]]
+};
+prof.mixed = h => (prof.residential(h) + prof.commercial(h)) / 2;
+const supply = { GS2: 0.88, GS3: 1.08, GS4: 0.84, GS5: 1.0 };   // available / evening peak, sample only
+
+function station(code) {
+  if (code === "GS1") return { code, n: feeders.length, cap: feeders.reduce((s,f)=>s+f.cap,0), total, avail, shed, risk };
+  const fs = ALL[code].map(([id,cat,cap,w,crit]) => ({id,cat,cap,w,crit}));
+  const d = fs.map(f => H.map(h => f.cap * prof[f.cat](h)));
+  const tot = sum(d), pk = Math.max(...tot);
+  const av = H.map(h => pk * supply[code] * (h>=17&&h<=22 ? 1 : 1.18));
+  const sh = fs.map(() => H.map(() => 0));
+  const rl = (i,h) => { let k=0; while (h-1-k>=0 && sh[i][h-1-k]) k++; return k; };
+  const ld = h => fs.reduce((s,f,i) => sh[i][h] ? s : s + d[i][h]*(1+0.12*Math.min(rl(i,h),3)), 0);
+  H.forEach(h => { while (ld(h) > av[h]*(1-M)) { let b=-1, bc=1e9;
+    fs.forEach((f,i) => { if (!f.crit && !sh[i][h] && f.w*d[i][h] < bc) { bc=f.w*d[i][h]; b=i; } }); if (b<0) break; sh[b][h]=1; } });
+  const seed = code.charCodeAt(2);
+  const rk = fs.map((f,i) => [0,1,2,3].map(b => Math.min(0.48, 0.02 + 0.012*b + ((i*37+b*13+seed*7)%11)/90 * (f.cat==="industrial"?1.3:1))));
+  return { code, n: fs.length, cap: fs.reduce((s,f)=>s+f.cap,0), total: tot, avail: av, shed: sh, risk: rk };
+}
+const ST = ["GS1","GS2","GS3","GS4","GS5"].map(station).map(s => {
+  const short = H.map(h => Math.max(0, s.total[h] - s.avail[h]));
+  return { ...s, short, peakShort: Math.max(...short), shedFH: s.shed.flat().reduce((a,b)=>a+b,0),
+           maxRisk: Math.max(...s.risk.flat()), flags: s.risk.flat().filter(p => p >= CUT).length };
+});
+
+function spark(s) {
+  const W=260, Ht=64, mx = Math.max(...s.total, ...s.avail) * 1.08;
+  const X = h => 4 + h*(W-8)/23, Y = v => Ht - 4 - v/mx*(Ht-8);
+  const pts = a => a.map((v,h) => X(h)+","+Y(v)).join(" ");
+  let r = "";
+  H.forEach(h => { if (s.short[h] > 0) r += `<rect x="${X(h)-5}" y="2" width="10" height="${Ht-4}" rx="2" style="fill:var(--bad);opacity:.15"/>`; });
+  return `<svg viewBox="0 0 ${W} ${Ht}" width="100%" height="64" preserveAspectRatio="none">${r}
+    <polyline fill="none" style="stroke:var(--warn)" stroke-width="1.6" stroke-dasharray="4 3" points="${pts(s.avail)}"/>
+    <polyline fill="none" style="stroke:var(--accent)" stroke-width="2.2" points="${pts(s.total)}"/></svg>`;
+}
+document.getElementById("ovCards").innerHTML = ST.map(s => {
+  const chip = s.peakShort === 0 ? (s.shedFH ? '<span class="chip ok">Margin shedding only</span>' : '<span class="chip ok">Enough power</span>')
+             : s.peakShort > 6 ? '<span class="chip bad">Large shortfall</span>' : '<span class="chip shed">Shedding needed</span>';
+  return `<div class="st" data-st="${s.code}">
+    <div class="top"><span class="name">${s.code}</span>${chip}</div>
+    <div class="meta">${s.n} feeders · ${s.cap.toFixed(1)} MW capacity</div>
+    ${spark(s)}
+    <div class="stats">
+      <div>Peak shortfall<b style="color:${s.peakShort?'var(--warn)':'var(--good)'}">${s.peakShort.toFixed(1)} MW</b></div>
+      <div>Hours shed<b>${s.shedFH}</b></div>
+      <div>Max trip risk<b style="color:${s.maxRisk>=CUT?'var(--bad)':'inherit'}">${s.maxRisk.toFixed(2)}</b></div>
+      <div>Trip flags<b>${s.flags} <span style="font-size:11px;color:var(--muted);font-weight:400">of ${s.n*4}</span></b></div>
+    </div>
+    <div class="open">Open station detail →</div></div>`;
+}).join("");
+const tot = (k) => ST.reduce((a,s) => a + s[k], 0);
+document.getElementById("ovKpis").innerHTML =
+  kp("Stations needing shedding", `${ST.filter(s=>s.peakShort>0).length} <small>of 5</small>`, "on the forecast day") +
+  kp("Worst shortfall", `${Math.max(...ST.map(s=>s.peakShort)).toFixed(1)} <small>MW</small>`, ST.reduce((a,b)=>a.peakShort>b.peakShort?a:b).code) +
+  kp("Feeder-hours shed", tot("shedFH"), "all stations, " + 40*24 + " possible") +
+  kp("Trip flags", tot("flags"), "of 160 feeder-blocks") +
+  kp("Overload hours", 0, "after the plan", "var(--good)");
+document.getElementById("ovStrip").innerHTML = "<colgroup><col style='width:52px'></colgroup><tr><th></th>" + H.map(h=>`<th>${h}</th>`).join("") + "</tr>" +
+  ST.map(s => `<tr><td class="name">${s.code}</td>` + H.map(h => { const v = s.short[h];
+    if (v <= 0) return `<td style="background:var(--cell)" title="${s.code} hour ${h}: enough power"></td>`;
+    const a = Math.min(v/8, 1);
+    return `<td style="background:color-mix(in srgb, var(--bad) ${Math.round(25+a*75)}%, var(--warn));color:#fff" title="${s.code} hour ${h}: ${v.toFixed(1)} MW short">${v.toFixed(1)}</td>`;
+  }).join("") + "</tr>").join("");
+
+/* Click a station card: pick it in the sidebar and open its detail (the mockup only has GS1 detail) */
+document.querySelectorAll(".st").forEach(c => c.onclick = () => {
+  document.getElementById("selStation").value = c.dataset.st;
+  document.querySelector('.tab[data-tab="t1"]').click();
+});
 </script>
 </body>
 </html>

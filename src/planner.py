@@ -22,7 +22,9 @@ PICKUP, K_CAP = 0.12, 3
 RUN_MAX, DAILY_MAX, PEN = 2, 6, 15.0
 
 
-def plan_station(pred, avail, weight, critical, margin=0.05):
+def plan_station(pred, avail, weight, critical, margin=0.05, spread=0.0):
+    """spread: extra cost per hour a feeder has already been shed today. Spreads cuts across
+    feeders so cheap feeders do not use up their 6-hour budget early (tuned on validation)."""
     pred = np.asarray(pred, float)
     F, H = pred.shape
     weight = np.asarray(weight, float)
@@ -39,7 +41,7 @@ def plan_station(pred, avail, weight, critical, margin=0.05):
             d_e = draw[elig]
             freed = combos @ d_e                                  # MW freed by each combination
             cost = combos @ (pred[elig, h] * weight[elig])
-            pen = (k[elig] >= RUN_MAX) * PEN + (daily[elig] >= DAILY_MAX) * PEN
+            pen = (k[elig] >= RUN_MAX) * PEN + (daily[elig] >= DAILY_MAX) * PEN + spread * daily[elig]
             cost = cost + combos @ pen
             fits = total - freed <= allowed
             if fits.any():
@@ -50,7 +52,7 @@ def plan_station(pred, avail, weight, critical, margin=0.05):
     return shed
 
 
-def plan_all(df, margin=0.05, pred_col="demand_mw"):
+def plan_all(df, margin=0.05, pred_col="demand_mw", spread=0.0):
     """df: one row per window x feeder x hour with grid_station, priority_weight, critical,
     available_mw and the forecast. Returns df with a 'shed' column."""
     df = df.sort_values(["window_id", "grid_station", "feeder_id", "hour"]).copy()
@@ -61,7 +63,7 @@ def plan_all(df, margin=0.05, pred_col="demand_mw"):
         P = g[pred_col].values.reshape(len(fl), 24)
         A = g.groupby("hour")["available_mw"].first().reindex(range(24)).values
         fw = g.groupby("feeder_id", sort=False)[["priority_weight", "critical"]].first().loc[fl]
-        S = plan_station(P, A, fw["priority_weight"].values, fw["critical"].values, margin)
+        S = plan_station(P, A, fw["priority_weight"].values, fw["critical"].values, margin, spread)
         out[pos:pos + len(g)] = S.ravel()
         pos += len(g)
     df["shed"] = out

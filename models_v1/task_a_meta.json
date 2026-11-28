@@ -1,0 +1,109 @@
+{
+  "features": [
+    "block",
+    "med7_bmax",
+    "max7_bmax",
+    "w_temp_bmax",
+    "w_wind_bmax",
+    "w_rain_bsum",
+    "w_hum_bmean",
+    "shed_frac_b",
+    "level7",
+    "peak7",
+    "level_cap",
+    "trend",
+    "shed_hours7",
+    "off_hours7",
+    "trips7",
+    "trips1",
+    "volt7",
+    "w_tmax",
+    "w_tmean",
+    "w_tmax_diff",
+    "dow",
+    "month",
+    "holiday",
+    "cat",
+    "gs",
+    "critical",
+    "capacity",
+    "age",
+    "loss",
+    "weight",
+    "peak_cap",
+    "trips7_b",
+    "pred_bmax",
+    "pred_bmean",
+    "pred_cap",
+    "pred_rel",
+    "pred_daymax",
+    "pred_day_cap",
+    "rate_f",
+    "rate_fb"
+  ],
+  "rounds": 192,
+  "params": {
+    "objective": "binary",
+    "learning_rate": 0.03,
+    "num_leaves": 15,
+    "min_data_in_leaf": 200,
+    "feature_fraction": 0.8,
+    "bagging_fraction": 0.8,
+    "bagging_freq": 1,
+    "lambda_l2": 5.0,
+    "verbose": -1,
+    "num_threads": 0,
+    "seed": 42
+  },
+  "threshold": 0.145,
+  "chosen": "no_complaints",
+  "pooled_f1": 0.3330427201394943,
+  "f1_per_fold": {
+    "A_JulOct2025": 0.2888707037643208,
+    "B_MayJun2026": 0.3833955223880597
+  },
+  "prior": 0.053033916269210384,
+  "cv": {
+    "all|A_JulOct2025": {
+      "auc": 0.7663400434844765,
+      "best_th": 0.11999999999999998,
+      "best_f1": 0.29000698812019565,
+      "iters": 161
+    },
+    "all|B_MayJun2026": {
+      "auc": 0.7992569907242543,
+      "best_th": 0.19499999999999995,
+      "best_f1": 0.3853904282115869,
+      "iters": 189
+    },
+    "no_complaints|A_JulOct2025": {
+      "auc": 0.7652142877683556,
+      "best_th": 0.145,
+      "best_f1": 0.2888707037643208,
+      "iters": 154
+    },
+    "no_complaints|B_MayJun2026": {
+      "auc": 0.8003883942955011,
+      "best_th": 0.17999999999999997,
+      "best_f1": 0.38799076212471134,
+      "iters": 196
+    }
+  },
+  "top_features": {
+    "rate_fb": 0.388,
+    "pred_cap": 0.1681,
+    "trips1": 0.105,
+    "w_tmean": 0.0343,
+    "w_temp_bmax": 0.0322,
+    "w_wind_bmax": 0.0311,
+    "trips7": 0.0283,
+    "rate_f": 0.0249,
+    "pred_day_cap": 0.0225,
+    "w_tmax": 0.0158,
+    "w_hum_bmean": 0.0136,
+    "peak_cap": 0.0133,
+    "pred_rel": 0.0123,
+    "w_tmax_diff": 0.01,
+    "volt7": 0.0094
+  }
+}

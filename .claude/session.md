@@ -32,4 +32,4 @@
 ## Decisions
 - Solo. Stack: pandas + LightGBM + greedy shedding planner + Streamlit.
 - Outliers (> 1.5 x capacity, 10 rows) excluded to be safe.
-- App design written: design/APP_DESIGN.md (Streamlit, sidebar + 3 tabs, src/predict.py shared with CLI). Not built yet.
+- App design: design/APP_DESIGN.md + design/app_mockup.html (light/dark, tabs Overview/Forecast/Trip risk/Plan/Model performance). Not built in Streamlit yet.
