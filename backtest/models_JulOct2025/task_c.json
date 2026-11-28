@@ -42,5 +42,6 @@
     "0.75": 1.06,
     "0.95": 1.425
   },
-  "station_days": 920
+  "station_days": 920,
+  "local_search": true
 }

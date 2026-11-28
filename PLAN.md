@@ -80,7 +80,7 @@ data folder (train or test layout)
 [4] planner.py    -> Task C shedding plan (rules, not ML)
         |
         v
-[5] app.py        -> Streamlit MVP: pick folder, run, view, download CSVs
+[5] frontend/app.py -> Streamlit MVP: pick folder, run, view, download CSVs
 ```
 
 Models are trained once by `train.py` and saved to `models/`.
@@ -149,7 +149,7 @@ ML Competition/
     planner.py
     simulate.py
   models/                saved models
-  app.py                 Streamlit MVP
+  frontend/app.py        Streamlit MVP (+ frontend/ui.py styles and charts)
   outputs/               submission CSVs
   MODEL_CARD.md
   PLAN.md

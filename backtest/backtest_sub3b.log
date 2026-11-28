@@ -1,0 +1,16 @@
+training held-out models for JulOct2025 ...
+case1_JulOct25: A auc 0.763 f1 0.262 | B rmse 0.525 (measured 0.385) r2 0.915 | C cost 14500 (no-shed 49493, perfect 6594)  (64s)
+case2_JulOct25: A auc 0.789 f1 0.258 | B rmse 0.465 (measured 0.357) r2 0.930 | C cost 14272 (no-shed 51041, perfect 6702)  (106s)
+training held-out models for MayJun2026 ...
+case3_MayJun26: A auc 0.803 f1 0.362 | B rmse 0.610 (measured 0.438) r2 0.904 | C cost 17484 (no-shed 62385, perfect 7195)  (149s)
+case4_MayJun26: A auc 0.759 f1 0.320 | B rmse 0.581 (measured 0.440) r2 0.913 | C cost 15544 (no-shed 58582, perfect 6052)  (182s)
+
+                A_auc   A_f1  A_precision  A_recall  A_trip_rate  B_rmse_all  B_rmse_measured  B_r2_all     C_cost  C_cost_no_shed  C_cost_perfect_forecast  C_saving_vs_no_shed
+case1_JulOct25  0.763  0.262        0.218     0.326        0.061       0.525            0.385     0.915  14499.753       49492.832                 6593.716                0.707
+case2_JulOct25  0.789  0.258        0.206     0.346        0.052       0.465            0.357     0.930  14272.057       51041.008                 6702.186                0.720
+case3_MayJun26  0.803  0.362        0.266     0.570        0.084       0.610            0.438     0.904  17483.539       62385.220                 7194.600                0.720
+case4_MayJun26  0.759  0.320        0.233     0.513        0.074       0.581            0.440     0.913  15544.186       58582.316                 6052.099                0.735
+mean            0.778  0.301        0.231     0.439        0.068       0.545            0.405     0.915  15449.884       55375.344                 6635.650                0.720
+std             0.021  0.050        0.026     0.121        0.014       0.064            0.041     0.011   1464.545        6132.249                  468.737                0.011
+
+saved backtest/backtest_results.csv  (182s)

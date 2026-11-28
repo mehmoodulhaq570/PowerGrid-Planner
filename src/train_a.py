@@ -23,11 +23,13 @@ from features import FEAT, fold_masks  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 MODELS = ROOT / "models"
 NON_FEAT = {"window_id", "date", "feeder_id", "y"}
-# Tuned by src/model_search.py a (best of 30 random settings, better on both folds; 23 of 30 beat the old one).
-# Old (Submission #2): lr 0.03, leaves 15, min_leaf 200, ff 0.8, bf 0.8, l2 5.
-PARAMS = dict(objective="binary", learning_rate=0.02, num_leaves=15, min_data_in_leaf=200,
-              feature_fraction=0.69, bagging_fraction=0.63, bagging_freq=1, lambda_l2=20.0, lambda_l1=0.5,
-              max_depth=4, extra_trees=True, verbose=-1, num_threads=0, seed=42)
+PARAMS = dict(objective="binary", learning_rate=0.03, num_leaves=15, min_data_in_leaf=200,
+              feature_fraction=0.8, bagging_fraction=0.8, bagging_freq=1, lambda_l2=5.0,
+              verbose=-1, num_threads=0, seed=42)
+# Tuned setting (src/model_search.py a): better AUC on both folds (0.771 / 0.810), but backtest F1 worse
+# in 4 of 4 cases and AUC better in only 2 of 4, so NOT used for the submitted models.
+TUNED_PARAMS = dict(PARAMS, learning_rate=0.02, feature_fraction=0.69, bagging_fraction=0.63, lambda_l2=20.0,
+                    lambda_l1=0.5, max_depth=4, extra_trees=True)
 MAX_ROUNDS = 3000
 
 

@@ -4,7 +4,12 @@ Same 920 validation station-days as src/tune_c.py (same truth, out-of-fold forec
 Error scenarios for a day come only from days more than 7 days away (no peeking at that day's error).
 Also saves the error pool for the real test: models/task_c_resid.parquet.
 
-Run: python src/tune_c_risk.py [S] [--no-local]
+Error scale (scenario errors x scale), total validation cost, no local search (greedy 267,163):
+  1.0 -> 260,398 / 1.3 -> 259,081 / 1.6 -> 261,201. All better on both folds; 1.3 chosen.
+Local search at 1.3 gave 256,101 on validation but was not checked on the backtest, so it is off.
+
+Run: python src/tune_c_risk.py [S] [--no-local] [--scale=1.3] [--save]
+Submitted setting: python src/tune_c_risk.py 40 --no-local --scale=1.3 --save
 """
 from __future__ import annotations
 
@@ -27,6 +32,7 @@ from replay import replay_station  # noqa: E402
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 S = int(args[0]) if args else 40
 LOCAL = "--no-local" not in sys.argv
+SCALE = float(next((a.split("=")[1] for a in sys.argv if a.startswith("--scale=")), 1.0))
 
 
 def main():
@@ -77,7 +83,7 @@ def main():
     rows = []
     for i, c in enumerate(cases):
         cur = replay_station(c["T"], plan_station(c["P"], c["A"], c["w"], c["c"], 0.08, 2.0), c["A"], c["w"], c["c"])
-        R = pool.sample(c["fl"], S, srng, exclude=c["date"])
+        R = pool.sample(c["fl"], S, srng, exclude=c["date"]) * SCALE
         s, _ = plan_station_risk(c["P"], c["A"], c["w"], c["c"], R, local_search=LOCAL)
         new = replay_station(c["T"], s, c["A"], c["w"], c["c"])
         rows.append(dict(fold=c["fold"], date=c["date"], gs=c["gs"], current=cur, risk=new))
@@ -95,9 +101,26 @@ def main():
     print("WINS on both folds:", wins, f"({time.time() - t0:.0f}s)")
     out = Path(__file__).resolve().parents[1] / "results"
     out.mkdir(exist_ok=True)
-    r.to_csv(out / f"tune_c_risk_S{S}{'' if LOCAL else '_nolocal'}.csv", index=False)
+    r.to_csv(out / f"tune_c_risk_S{S}{'' if LOCAL else '_nolocal'}{'' if SCALE == 1 else f'_x{SCALE}'}.csv", index=False)
     json.dump(dict(S=S, local=LOCAL, wins=bool(wins), cost=tab.to_dict()),
-              open(out / f"tune_c_risk_S{S}{'' if LOCAL else '_nolocal'}.json", "w"), indent=2, default=float)
+              open(out / f"tune_c_risk_S{S}{'' if LOCAL else '_nolocal'}{'' if SCALE == 1 else f'_x{SCALE}'}.json", "w"), indent=2, default=float)
+    if "--save" in sys.argv:
+        save_config(wins, tab)
+
+
+def save_config(wins, tab):
+    """Switch models/task_c.json to the risk planner (only if it beat the greedy planner on both folds).
+    The greedy margin and spread stay in the file as the fallback."""
+    p = MODELS / "task_c.json"
+    c = json.loads(p.read_text())
+    if not wins:
+        print("not saved: risk planner did not win on both folds")
+        return
+    c.update(planner="risk", scenarios=S, seed=0, local_search=LOCAL, resid_scale=SCALE,
+             risk_validation=dict(cost=float(tab.loc["total", "risk"]), greedy_cost=float(tab.loc["total", "current"]),
+                                  note="src/tune_c_risk.py, 920 station-days, better on both folds"))
+    p.write_text(json.dumps(c, indent=2))
+    print(f"saved {p}: planner risk, S {S}, scale {SCALE}, local search {LOCAL}")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,14 @@
+new feature means: {'out_h7': 3.64, 'out_max7': 1.634, 'ove7': 0.477, 'equ7': 0.381, 'wea7': 0.381, 'unk7': 0.325, 'gs_trips7': 12.279, 'city_trips1': 8.83, 'city_wea1': 2.156}
+sub2             A_JulOct2025: AUC 0.7702  (13s)
+sub2             B_MayJun2026: AUC 0.8046  (25s)
+sub2+cause       A_JulOct2025: AUC 0.7702  (37s)
+sub2+cause       B_MayJun2026: AUC 0.8048  (53s)
+sub2+cause_only  A_JulOct2025: AUC 0.7697  (69s)
+sub2+cause_only  B_MayJun2026: AUC 0.8051  (353s)
+sub2+city_gs     A_JulOct2025: AUC 0.7703  (430s)
+sub2+city_gs     B_MayJun2026: AUC 0.8043  (476s)
+
+better than sub2 on BOTH folds:
+  sub2+cause       gains +0.0000 / +0.0002  -> YES
+  sub2+cause_only  gains -0.0005 / +0.0005  -> no
+  sub2+city_gs     gains +0.0001 / -0.0003  -> no

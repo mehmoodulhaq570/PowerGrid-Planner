@@ -49,9 +49,21 @@ fallback to the feeder's typical month × hour demand. It did not affect the rea
 - Against the best simple rule (same hour 7 days ago, 0.725 / 0.968), error is cut by about 52–55%.
   R² 0.960 / 0.946. Out-of-fold RMSE over all training days: 0.336.
 - Top features: 7-day same-hour mean, same hour 7 days ago, 7-day max, weekday, feeder, holiday.
+- Search (`src/model_search.py b`, RMSE fold A / B): 8 other LightGBM settings, none better than the
+  current one on both folds; XGBoost 0.348 / 0.440; Ridge 0.630 / 0.781; current blend + 20% XGBoost
+  0.340 / 0.430 (−0.001 MW, not worth a third model type). Full table: `results/MODEL_SEARCH_B.md`.
 
 **Task A (trip risk), `src/train_a.py`:** LightGBM binary classifier per feeder × day × block.
-- Params: learning rate 0.03, 15 leaves, min 200 rows per leaf, L2 5.0. Final model 192 trees.
+- Params (submitted): learning rate 0.03, 15 leaves, min 200 rows per leaf, 80% features / rows
+  per tree, L2 5, 196 trees on all data.
+- Tuning search (`src/model_search.py a`, 30 random settings): best AUC 0.771 / 0.810 vs 0.770 / 0.805.
+  Built and tested as a full submission (`experiments/sub3_hybrid/`): backtest AUC 0.778 vs 0.776
+  (better in 2 of 4 cases) but F1 0.301 vs 0.309 (worse in all 4). Not a clear win, so not submitted.
+- Other model types tried on the same folds (AUC fold A / B): XGBoost 0.770 / 0.806, logistic
+  regression 0.757 / 0.789, rank blends of LightGBM + XGBoost no better than LightGBM alone.
+  Full table: `results/MODEL_SEARCH_A.md`.
+- Rejected: target-day station shedding as a feature (AUC 0.770 / 0.810, no gain; and training has no
+  station supply file, so it could not be built the same way for train and test).
 - Extra features: Task B out-of-fold forecast per block (peak ÷ capacity), feeder and feeder × block
   long-run trip rate (smoothed, computed from training days only).
 - ROC-AUC fold A / B: 0.770 / 0.805 (best simple rule: 0.695 / 0.700). PR-AUC 0.256 / 0.387.
@@ -83,9 +95,43 @@ fallback to the feeder's typical month × hour demand. It did not affect the rea
   spread and fewer feeders pass the 6-hour limit. Validation cost 267,163 vs 276,435 without spread
   (better on both folds), 943,731 for shedding nothing (−72%), 122,266 with a perfect forecast.
 
+**Submitted (Submission #3): risk-aware planner on top of the greedy one (`src/planner_risk.py`).**
+- For each station-day, make candidate plans with the greedy planner (margins 0–20%, spread 0 or 2).
+- Make 40 demand scenarios: forecast + the forecast errors of one whole past day for the same
+  feeders and hours, so errors keep their real links across feeders and hours. Errors are Task B
+  out-of-fold errors on training days (`models/task_c_resid.parquet`), scaled by 1.3.
+- Replay each candidate on every scenario with the 6 rules. Keep the plan with the lowest mean cost.
+- Validated with `src/tune_c_risk.py` on the same 920 station-days. Scenarios for a day only use
+  errors from days more than 7 days away. Total cost (greedy 267,163):
+
+  | Error scale | Fold A | Fold B | Total |
+  |---|---|---|---|
+  | greedy (Submission #2) | 166,035 | 101,128 | 267,163 |
+  | 1.0 | 161,234 | 99,163 | 260,398 (−2.5%) |
+  | **1.3 (chosen)** | 162,382 | 96,699 | **259,081 (−3.0%)** |
+  | 1.6 | 163,632 | 97,569 | 261,201 (−2.2%) |
+
+- Backtest (held-out models, error pool without the case period): cost 14,235 / 14,073 / 16,501 /
+  14,797 vs greedy 14,742 / 15,318 / 16,789 / 15,515. Better in all 4 cases; saving vs shed-nothing
+  0.730 vs 0.717. With scale 1.0 one May–Jun case was worse (+4%), which is why 1.0 was not used.
+- Not used: local search (flip single feeder-hours). 256,101 on validation, but not checked on the
+  backtest in time.
+- The chosen scale and on/off of local search were picked on our validation only, never on the
+  scoreboard. If `task_c.json` has no `planner` key, `src/predict.py` falls back to the greedy plan.
+
 ## Model size and full run time
-- Model files: Task B 5.3 MB, Task A 0.35 MB, Task C is rules + one number (margin).
-- Full test run (`python src/predict.py dataset/raw/test outputs`): about 21 s on a laptop CPU,
-  cleaning to the 3 CSVs.
+- Model files: about 17 MB in total. Task B 14.3 MB (raw 5.3 + relative 9.0), Task A 1.1 MB (3 seeds),
+  Task C 1.9 MB (error pool) + settings in `task_c.json`.
+- Full test run (`python src/predict.py dataset/raw/test outputs`): about 1 minute on a laptop CPU
+  (about 20 s for A and B, the rest is the Task C scenario replay). Same run from the app:
+  `python -m streamlit run frontend/app.py`.
 - Training: cleaning about 10 s, features 5 s, Task B about 6 min (with validation and OOF),
-  Task A about 20 s, margin tuning about 50 s.
+  Task A about 20 s, margin tuning about 50 s, risk planner check about 2–3 min
+  (`python src/tune_c_risk.py 40 --no-local --scale=1.3 --save`).
+
+## Final submission
+- Submission #3: Task A and B models from Submission #2, Task C risk-aware planner. Models in
+  `models/` (copy in `experiments/sub3_c_risk/models/`), CSVs in `outputs/`.
+- Public points: Sub #1 11.56 / 13.30 / 22.62, Sub #2 11.55 / 13.40 / 22.47,
+  Sub #3 11.55 / 13.40 / 22.58. Recorded only; no choice was made from them.
+- Every number comes from `src/predict.py` run on the test folder. No hand edits.

@@ -102,7 +102,7 @@ class ResidPool:
         return np.nan_to_num(sub.values[pick]).reshape(S, len(feeders), 24)
 
 
-def plan_all_risk(df, pool: ResidPool, pred_col="demand_mw", S=40, seed=0, local_search=True):
+def plan_all_risk(df, pool: ResidPool, pred_col="demand_mw", S=40, seed=0, local_search=True, scale=1.0):
     """Same input/output as planner.plan_all, risk-aware."""
     df = df.sort_values(["window_id", "grid_station", "feeder_id", "hour"]).copy()
     out = np.zeros(len(df), int)
@@ -113,7 +113,7 @@ def plan_all_risk(df, pool: ResidPool, pred_col="demand_mw", S=40, seed=0, local
         A = g.groupby("hour")["available_mw"].first().reindex(range(24)).values
         fw = g.groupby("feeder_id", sort=False)[["priority_weight", "critical"]].first().loc[fl]
         rng = np.random.default_rng([seed, int(wid), int(str(gs).strip("GS") or 0)])
-        R = pool.sample(fl, S, rng)
+        R = pool.sample(fl, S, rng) * scale
         s, _ = plan_station_risk(P, A, fw["priority_weight"].values.astype(float),
                                  fw["critical"].values.astype(int), R, local_search)
         out[pos:pos + len(g)] = s.ravel()

@@ -1,0 +1,172 @@
+{
+  "features": [
+    "block",
+    "med7_bmax",
+    "max7_bmax",
+    "w_temp_bmax",
+    "w_wind_bmax",
+    "w_rain_bsum",
+    "w_hum_bmean",
+    "shed_frac_b",
+    "level7",
+    "peak7",
+    "level_cap",
+    "trend",
+    "shed_hours7",
+    "off_hours7",
+    "trips7",
+    "trips1",
+    "volt7",
+    "w_tmax",
+    "w_tmean",
+    "w_tmax_diff",
+    "dow",
+    "month",
+    "holiday",
+    "cat",
+    "gs",
+    "critical",
+    "capacity",
+    "age",
+    "loss",
+    "weight",
+    "peak_cap",
+    "trips7_b",
+    "trips1_b",
+    "trips3",
+    "trip_days7",
+    "blocks_since_trip",
+    "off_hours1",
+    "volt7_min",
+    "pred_bmax",
+    "pred_bmean",
+    "pred_cap",
+    "pred_rel",
+    "pred_daymax",
+    "pred_day_cap",
+    "rate_f",
+    "rate_fb"
+  ],
+  "files": [
+    "task_a_s42.txt",
+    "task_a_s7.txt",
+    "task_a_s2024.txt"
+  ],
+  "rounds": 828,
+  "params": {
+    "objective": "binary",
+    "learning_rate": 0.02,
+    "num_leaves": 15,
+    "min_data_in_leaf": 200,
+    "feature_fraction": 0.69,
+    "bagging_fraction": 0.63,
+    "bagging_freq": 1,
+    "lambda_l2": 20.0,
+    "lambda_l1": 0.5,
+    "max_depth": 4,
+    "extra_trees": true,
+    "verbose": -1,
+    "num_threads": 0,
+    "seed": 42,
+    "scale_pos_weight": 1.0
+  },
+  "threshold": 0.12999999999999998,
+  "chosen": "new_feats",
+  "pooled_f1": 0.3359330416587407,
+  "honest_cross_fold": {
+    "choose_on_A_JulOct2025_score_on_B_MayJun2026": {
+      "th": 0.12499999999999999,
+      "f1": 0.38023116779593463
+    },
+    "choose_on_B_MayJun2026_score_on_A_JulOct2025": {
+      "th": 0.16499999999999998,
+      "f1": 0.28445618670189343
+    }
+  },
+  "metrics_at_threshold": {
+    "A_JulOct2025": {
+      "auc": 0.7710809696894725,
+      "pr_auc": 0.25497957676475413,
+      "f1": 0.29368160960112955,
+      "precision": 0.23582766439909297,
+      "recall": 0.3891487371375117,
+      "tp": 416,
+      "fp": 1348,
+      "fn": 653,
+      "tn": 16771
+    },
+    "B_MayJun2026": {
+      "auc": 0.8099979990164656,
+      "pr_auc": 0.38831356169241515,
+      "f1": 0.38531353135313534,
+      "precision": 0.29205753595997497,
+      "recall": 0.566060606060606,
+      "tp": 467,
+      "fp": 1132,
+      "fn": 358,
+      "tn": 7803
+    }
+  },
+  "prior": 0.053033916269210384,
+  "cv": {
+    "v1|A_JulOct2025": {
+      "auc": 0.7674382296728556,
+      "auc_1seed": 0.7661541298713715,
+      "pr_auc": 0.2514641701555452,
+      "best_th": 0.15499999999999997,
+      "best_f1": 0.29055484963998307
+    },
+    "v1|B_MayJun2026": {
+      "auc": 0.8068084990927745,
+      "auc_1seed": 0.8064499499754116,
+      "pr_auc": 0.38455921606712484,
+      "best_th": 0.17499999999999996,
+      "best_f1": 0.3851687880464859
+    },
+    "new_feats|A_JulOct2025": {
+      "auc": 0.7710809696894725,
+      "auc_1seed": 0.7716082498146154,
+      "pr_auc": 0.25497957676475413,
+      "best_th": 0.12499999999999999,
+      "best_f1": 0.29419795221843004
+    },
+    "new_feats|B_MayJun2026": {
+      "auc": 0.8099979990164656,
+      "auc_1seed": 0.8097144698241509,
+      "pr_auc": 0.38831356169241515,
+      "best_th": 0.16499999999999998,
+      "best_f1": 0.3937984496124031
+    },
+    "new_feats+spw|A_JulOct2025": {
+      "auc": 0.7569447975965566,
+      "auc_1seed": 0.7580576978587305,
+      "pr_auc": 0.22592281804736114,
+      "best_th": 0.12999999999999998,
+      "best_f1": 0.2677572105036591
+    },
+    "new_feats+spw|B_MayJun2026": {
+      "auc": 0.7851498533177325,
+      "auc_1seed": 0.7856578996455885,
+      "pr_auc": 0.33622483369322154,
+      "best_th": 0.18499999999999997,
+      "best_f1": 0.34733022291342663
+    }
+  },
+  "top_features": {
+    "rate_fb": 0.2674,
+    "blocks_since_trip": 0.1329,
+    "pred_cap": 0.0833,
+    "rate_f": 0.0631,
+    "trips3": 0.0404,
+    "pred_day_cap": 0.0347,
+    "w_temp_bmax": 0.0314,
+    "peak_cap": 0.0275,
+    "trip_days7": 0.0275,
+    "w_wind_bmax": 0.0236,
+    "trips1": 0.0234,
+    "w_tmean": 0.0234,
+    "pred_rel": 0.0208,
+    "w_tmax": 0.0202,
+    "trips7_b": 0.015
+  }
+}

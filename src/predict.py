@@ -1,6 +1,6 @@
 """Full pipeline: test-style folder -> submission_a/b/c.csv (+ a plan cost estimate).
 
-Used by the app (app.py) and from the command line:
+Used by the app (frontend/app.py) and from the command line:
     python src/predict.py <test_folder> [<out_folder>]
 No retraining: it only loads the saved models in models/.
 """
@@ -157,7 +157,8 @@ def run(folder, out_dir=None, log=print, models_dir=None):
     if M.get("c_pool") is not None:
         from planner_risk import plan_all_risk
         det = plan_all_risk(det, M["c_pool"], S=M["c"].get("scenarios", 40), seed=M["c"].get("seed", 0),
-                            local_search=M["c"].get("local_search", False))
+                            local_search=M["c"].get("local_search", False),
+                            scale=M["c"].get("resid_scale", 1.0))
     else:
         det = plan_all(det, margin=margin, spread=spread)
     det = det.sort_values("row_id").reset_index(drop=True)

@@ -1,0 +1,20 @@
+hourly rows 452880, trip-hours 4243  (3s)
+sub2 block    A_JulOct2025: AUC 0.7702  (504s)
+hourly        A_JulOct2025: AUC 0.7710  (504s)
+blend 50/50   A_JulOct2025: AUC 0.7712  (504s)
+blend 70/30   A_JulOct2025: AUC 0.7709  (504s)
+per-cause     A_JulOct2025: AUC 0.7687  (504s)
+hourly+cause  A_JulOct2025: AUC 0.7704  (504s)
+sub2 block    B_MayJun2026: AUC 0.8046  (777s)
+hourly        B_MayJun2026: AUC 0.8073  (777s)
+blend 50/50   B_MayJun2026: AUC 0.8066  (777s)
+blend 70/30   B_MayJun2026: AUC 0.8060  (777s)
+per-cause     B_MayJun2026: AUC 0.8097  (777s)
+hourly+cause  B_MayJun2026: AUC 0.8088  (777s)
+
+vs sub2 block model:
+  hourly        +0.0008 / +0.0028  -> BETTER ON BOTH
+  blend 50/50   +0.0010 / +0.0021  -> BETTER ON BOTH
+  blend 70/30   +0.0007 / +0.0014  -> BETTER ON BOTH
+  per-cause     -0.0015 / +0.0052  -> no
+  hourly+cause  +0.0002 / +0.0043  -> BETTER ON BOTH

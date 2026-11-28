@@ -136,7 +136,8 @@ Use it if Streamlit fails during the demo.
 ## Files
 
 ```
-app.py              Streamlit page (view only)
+frontend/app.py     Streamlit page (view only)
+frontend/ui.py      page styles, cards and charts
 src/predict.py      pipeline: folder -> 3 CSVs + plan cost
 models/             saved models and cut-off (made by training scripts)
 ```

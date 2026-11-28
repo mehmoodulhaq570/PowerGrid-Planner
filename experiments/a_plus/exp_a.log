@@ -1,0 +1,16 @@
+A_JulOct2025 {'base': 0.7702, '+fid_cat': 0.771, '+wx_rates': 0.7699, 'slow_lr': 0.7712, 'logit': 0.7569, 'blend_logit0.2': 0.7714, 'blend_logit0.35': 0.7711, 'blend_slow': 0.7709} (232s)
+B_MayJun2026 {'base': 0.8046, '+fid_cat': 0.8046, '+wx_rates': 0.8023, 'slow_lr': 0.8046, 'logit': 0.7889, 'blend_logit0.2': 0.8056, 'blend_logit0.35': 0.805, 'blend_slow': 0.8048} (478s)
+
+AUC vs base (fold A, fold B, both better?)
+  +fid_cat         0.7710 0.8046  diff +0.0008 +0.0000  YES
+  +wx_rates        0.7699 0.8023  diff -0.0003 -0.0023  no
+  base             0.7702 0.8046  diff +0.0000 +0.0000  no
+  blend_logit0.2   0.7714 0.8056  diff +0.0012 +0.0010  YES
+  blend_logit0.35  0.7711 0.8050  diff +0.0009 +0.0005  YES
+  blend_slow       0.7709 0.8048  diff +0.0007 +0.0002  YES
+  logit            0.7569 0.7889  diff -0.0133 -0.0157  no
+  slow_lr          0.7712 0.8046  diff +0.0010 +0.0001  YES
+
+Honest F1 (choose on one fold, score on the other):
+  A->B: global 0.3659 (th 0.110)  per-block 0.3521  top-share 0.3851 (share 0.111)
+  B->A: global 0.2788 (th 0.180)  per-block 0.2889  top-share 0.2882 (share 0.092)

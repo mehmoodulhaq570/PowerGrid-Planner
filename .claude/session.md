@@ -46,10 +46,41 @@
   Local scoreboard had predicted +0.10 / +0.03 / +0.30. C is the noisy one (backtest std 0.56, 3/4 cases better).
 - Model search done (16:00): only tuned A LightGBM wins clearly (+0.003 AUC). B unchanged. Sub #3 candidate in outputs/.
 
+- Sub #3 work (16:00-16:25): A tuned params (train_a PARAMS, cut-off 0.130), backtest A +0.03 pts.
+  A feature "target-day station shedding" rejected (no gain). C risk planner src/planner_risk.py
+  (candidate greedy plans + local search, scored on 40 error scenarios from models/task_c_resid.parquet),
+  validated by src/tune_c_risk.py: -2.5% cost no-local, both folds. Backtest C +0.10 pts (2/4 cases).
+  task_c.json planner="risk" (fallback greedy if key missing). Backups: models_sub2/, outputs_sub2/.
+
+- Task A shedding-feature idea checked (16:35), DROPPED: trip rate vs same-day shed hours in block
+  0h 5.3%, 1h 4.5%, 2h 5.9%, 3h 6.5%, 4h+ 8.7% (n=710); days with no shedding have MORE trips (6.9%).
+  Weak signal, and test has no target-day shedding (only our plan), so train/test would not match.
+- Sub #3 candidate (tuned A + risk-aware C) NOT submitted: A F1 worse 4/4 cases, C worse in May-Jun.
+
+- 16:50: hybrid (tuned A + greedy C) built in experiments/sub3_hybrid/ -> about equal to sub2, not submitted.
+  Other session's candidate saved in experiments/sub3_candidate/. models/ + outputs/ restored to sub #2
+  (pipeline rerun = identical CSVs). MODEL_CARD.md updated to describe sub #2 as final.
+
+- 17:10 Task A trip-log features (cause counts, outage hours, station trips 7d, city trips yesterday)
+  in experiments/a_cause/: AUC gain +0.0000 / +0.0002 (sub2 0.7702 / 0.8046 reproduced). No real gain. Dropped.
+
+- 16:48: risk C with errors x1.3 fixes the May-Jun case: better in 4/4 backtest cases, -3.0% on
+  validation (both folds), local C +0.38 pts. Candidate = Sub #2 A/B + this C in
+  experiments/sub3_c_risk/ (RESULT.md). Not in models/ yet: user decides. Tuned A dropped (F1 worse 4/4).
+
+- Sub #3 SUBMITTED (experiments/sub3_c_risk/outputs). Public: A 11.55, B 13.40, C 22.58, total 47.53.
+  3 of 6 used. models/ = Sub #3 (A/B from sub2, task_c.json planner risk x1.3 written by
+  `src/tune_c_risk.py 40 --no-local --scale=1.3 --save`). outputs/ rebuilt = submitted files.
+  App test passes with these models. train_a.py PARAMS back to sub2 values (TUNED_PARAMS kept, unused).
+  User reminder: never pick changes from the public board (hidden 10 windows decide).
+
 ## Left to do
-- MODEL_CARD.md, submissions (max 6). Make final submission from the app.
+- Final = sub #2 (already submitted). Zip code + MODEL_CARD.md for the code form by 6 PM. Practise demo.
 
 ## Decisions
 - Solo. Stack: pandas + LightGBM + greedy shedding planner + Streamlit.
 - Outliers (> 1.5 x capacity, 10 rows) excluded to be safe.
 - App design chosen: design/app_mockup.html (full 5-tab version, light/dark). Trimmed 3-tab version rejected (kept as app_mockup_simple.html). Built (15:40): app.py + src/ui.py, run `python -m streamlit run app.py` (plain `streamlit` uses a Python without lightgbm). `?run=1` runs on open. Charts are embedded PNGs (plot_style), model numbers read from models/*.json.
+
+- 17:05 experiments/a_plus/ (RESULT.md): A tries vs Sub #2 on both folds. Best = rank blend with logistic, +0.001 AUC
+  (about +0.02 pts). Weather rates and logistic alone worse. Top-share flag rule +0.01-0.02 F1 cross-fold. No resubmit.
