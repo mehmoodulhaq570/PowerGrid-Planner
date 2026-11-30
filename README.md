@@ -1,7 +1,7 @@
-# FEEDER-24
+# PowerGrid Planner
 
 Day-ahead demand forecast, trip risk and load-shedding plan for a power distribution network.
-Solo entry for the Technoverse 5.0 Machine Learning track (ACM CUI), 28 November 2026.
+Solo entry for the FEEDER-24 challenge, Technoverse 5.0 Machine Learning track (ACM CUI), 28 November 2026.
 
 **Contents:** [Problem](#1-problem) · [Our approach](#2-our-approach) · [Results](#3-results) ·
 [Quick start](#4-quick-start) · [Repository layout](#5-repository-layout) · [Retrain](#6-retrain) ·
