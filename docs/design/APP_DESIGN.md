@@ -1,7 +1,7 @@
 # FEEDER-24 app design
 
 The control room tool for Part 3 (MVP) of the PDF. Built with Streamlit.
-Visual mockup: `design/app_mockup.html` (chosen design, 5 tabs: Overview, Forecast, Trip risk, Shedding plan, Model performance; light/dark). Sample day data; model numbers are real.
+Visual mockup: `docs/design/app_mockup.html` (chosen design, 5 tabs: Overview, Forecast, Trip risk, Shedding plan, Model performance; light/dark). Sample day data; model numbers are real.
 
 ## What it must do (from the PDF)
 

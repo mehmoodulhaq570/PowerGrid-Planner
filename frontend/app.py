@@ -1,4 +1,4 @@
-"""FEEDER-24 Control Room (Streamlit). Design: design/app_mockup.html.
+"""FEEDER-24 Control Room (Streamlit). Design: docs/design/app_mockup.html.
 
 Run (from the project root):  python -m streamlit run frontend/app.py
 Pick any test-style folder, press Run models. Only saved models are used (src/predict.py); nothing is retrained.

@@ -92,6 +92,12 @@
 
 - 17:55 Repo tidy: README.md added, outputs_sub3_x13 deleted, models_v1 -> models_sub1, search logs -> results/, __pycache__ untracked + gitignored.
 
+- 2026-11-30 Repo restructure: models_sub1..4 + outputs_sub1..4 -> submissions/subN/{models,outputs}/.
+  COMPETITION_INFO.md, PLAN.md, SYSTEM_DESCRIPTION.md, design/, PDF -> docs/ (CLAUDE.md paths updated).
+  Backtest CSVs + logs -> backtest/results/ (backtest.py, local_scoreboard.py write/read there).
+  experiments/: a_boost/final/ removed (same as final_package.zip); copies identical to src/ removed;
+  kept copies fall back to src/ for imports. Checks: predict = Sub #4 byte-identical, tests pass.
+
 ## Left to do
 - Final = Sub #4 (submitted). Zip code + MODEL_CARD.md for the code form by 6 PM. Practise demo.
 

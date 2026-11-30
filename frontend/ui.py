@@ -1,6 +1,6 @@
 """Look of the Streamlit app: light/dark palettes, CSS, small HTML blocks and matplotlib charts.
 
-Design: design/app_mockup.html. Charts use src/plot_style.py (serif, bold labels, dashed grid).
+Design: docs/design/app_mockup.html. Charts use src/plot_style.py (serif, bold labels, dashed grid).
 """
 from __future__ import annotations
 
@@ -178,7 +178,7 @@ def to_html(fig, p):
 
 
 def card(title, cap, body):
-    """Card as in design/app_mockup.html: title, caption, then chart/table/legend inside one box."""
+    """Card as in docs/design/app_mockup.html: title, caption, then chart/table/legend inside one box."""
     return f'<div class="card"><h2>{title}</h2><div class="cap">{cap}</div>{body}</div>'
 
 

@@ -21,6 +21,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(1, str(Path(__file__).resolve().parents[3] / "src"))  # shared code not copied here
 from features import FEAT  # noqa: E402
 from make_backtest import BT, make_case  # noqa: E402
 import predict  # noqa: E402

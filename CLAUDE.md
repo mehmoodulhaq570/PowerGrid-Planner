@@ -3,11 +3,11 @@
 Competition project. Deadline 6:00 PM, 28 Nov 2026. Solo.
 
 ## Source of truth
-- `COMPETITION_INFO.md`: rules, tasks, scoring, dataset facts and data problems (from the PDF and our checks).
-- `PLAN.md`: our architecture, approach and time plan.
+- `docs/COMPETITION_INFO.md`: rules, tasks, scoring, dataset facts and data problems (from the PDF and our checks).
+- `docs/PLAN.md`: our architecture, approach and time plan.
 - Before any key decision (cleaning, features, validation, model choice, cut-off, safety margin, submission, app design), check it against both files.
-- If a decision breaks a rule in `COMPETITION_INFO.md`, stop and tell me.
-- If a decision changes the plan, update `PLAN.md` and note it in `.claude/session.md`.
+- If a decision breaks a rule in `docs/COMPETITION_INFO.md`, stop and tell me.
+- If a decision changes the plan, update `docs/PLAN.md` and note it in `.claude/session.md`.
 
 ## Hard rules (from the PDF)
 - No external data.

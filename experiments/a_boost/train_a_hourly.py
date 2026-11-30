@@ -22,6 +22,7 @@ from sklearn.metrics import f1_score, roc_auc_score
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
+sys.path.insert(1, str(Path(__file__).resolve().parents[2] / "src"))  # shared code not copied here
 from features import fold_masks  # noqa: E402
 from train_a import add_rates, block_pred_features, best_f1, report  # noqa: E402
 

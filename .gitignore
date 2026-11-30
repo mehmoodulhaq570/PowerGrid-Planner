@@ -1,7 +1,7 @@
 FEEDER-24_data.zip
-ML Problem Statement.pdf
 
 # Python cache
 __pycache__/
 *.pyc
 .pytest_cache/
+FEEDER24_code.zip

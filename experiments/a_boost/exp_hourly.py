@@ -20,6 +20,7 @@ from sklearn.metrics import roc_auc_score
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))                    # copied code in this folder
+sys.path.insert(1, str(Path(__file__).resolve().parents[2] / "src"))  # shared code not copied here
 import train_a  # noqa: E402
 from features import fold_masks  # noqa: E402
 FEAT = ROOT / "dataset" / "processed" / "features"   # read-only input data

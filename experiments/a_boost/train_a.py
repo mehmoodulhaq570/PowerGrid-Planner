@@ -18,6 +18,7 @@ import pandas as pd
 from sklearn.metrics import average_precision_score, f1_score, roc_auc_score
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(1, str(Path(__file__).resolve().parents[2] / "src"))  # shared code not copied here
 from features import FEAT, fold_masks  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]

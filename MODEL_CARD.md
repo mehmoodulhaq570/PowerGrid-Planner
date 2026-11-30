@@ -133,7 +133,7 @@ fallback to the feeder's typical month × hour demand. It did not affect the rea
 ## Final submission
 - Submission #4 (final): Task A = hour-level model (above), Task B = Submission #2 models,
   Task C = risk-aware planner as in Submission #3. Only Task A differs from Submission #3.
-- CSVs in `outputs/` (backup `outputs_sub4/`, models `models_sub4/`), made by `python src/predict.py <test_folder> outputs`; the app
+- CSVs in `outputs/` (backup in `submissions/sub4/outputs/` and `submissions/sub4/models/`), made by `python src/predict.py <test_folder> outputs`; the app
   (`python -m streamlit run frontend/app.py`) gives the same files.
 - Public points so far: Sub #1 11.56 / 13.30 / 22.62, Sub #2 11.55 / 13.40 / 22.47,
   Sub #3 11.55 / 13.40 / 22.58. Recorded only; no choice was made from them.

@@ -12,7 +12,7 @@ from pathlib import Path
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
-BT = ROOT / "backtest"
+BT = ROOT / "backtest" / "results"
 PUBLIC_SUB1 = {"A": 11.56, "B": 13.30, "C": 22.62}       # real scoreboard, Submission #1
 TOP_TEAM = {"A": 12.25, "B": 13.50, "C": 23.03}
 
@@ -81,7 +81,7 @@ def main():
     t = pd.DataFrame(out).set_index("task")
     print(t.to_string())
     t.to_csv(BT / "local_scoreboard.csv")
-    print("\nsaved backtest/local_scoreboard.csv")
+    print("\nsaved backtest/results/local_scoreboard.csv")
 
 
 if __name__ == "__main__":

@@ -44,7 +44,7 @@ CASES = {   # name: (period, first target day, step in days)  -> 10 windows each
 
 def train_heldout(period: str, src: Path = MODELS, tag: str = "", oof: Path = None) -> Path:
     """Train models without the period, with the same settings as the models in `src`.
-    tag="_v1" + src=models_sub1 rebuilds the Submission #1 setup (single B model, single A seed, no spread)."""
+    tag="_v1" + src=submissions/sub1/models rebuilds the Submission #1 setup (single B model, single A seed, no spread)."""
     import lightgbm as lgb
     from train_a import SEEDS, add_rates, block_pred_features, fit as fit_a
     from train_b import fit as fit_b, prep, save_profile
@@ -102,8 +102,8 @@ def main():
     only = [a for a in sys.argv[1:] if not a.startswith("--")]
     v1 = "--v1" in sys.argv          # Submission #1 models (for the local scoreboard)
     tag = "_v1" if v1 else ""
-    src = ROOT / "models_sub1" if v1 else MODELS
-    oof = ROOT / "models_sub1" / "train_b_oof.parquet" if v1 else None
+    src = ROOT / "submissions" / "sub1" / "models" if v1 else MODELS
+    oof = ROOT / "submissions" / "sub1" / "models" / "train_b_oof.parquet" if v1 else None
     mdirs = {}
     rows = []
     for name, (period, start, step) in CASES.items():
@@ -129,9 +129,9 @@ def main():
     t = t[cols]
     summary = pd.concat([t, t.agg(["mean", "std"])])
     print("\n" + summary.round(3).to_string())
-    BT.mkdir(exist_ok=True)
-    summary.to_csv(BT / f"backtest_results{tag}.csv")
-    print(f"\nsaved backtest/backtest_results{tag}.csv  ({time.time() - t0:.0f}s)")
+    (BT / "results").mkdir(parents=True, exist_ok=True)
+    summary.to_csv(BT / "results" / f"backtest_results{tag}.csv")
+    print(f"\nsaved backtest/results/backtest_results{tag}.csv  ({time.time() - t0:.0f}s)")
 
 
 if __name__ == "__main__":

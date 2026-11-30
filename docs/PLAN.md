@@ -135,22 +135,4 @@ If time runs short, priority: valid A+B+C → working app → model card → ext
 
 ## 10. Project layout
 
-```
-ML Competition/
-  dataset/
-    raw/                 raw data (do not edit)
-    processed/           cleaned data from src/clean.py
-    DATA_CLEANING.md     what cleaning does and why
-  src/
-    clean.py
-    features.py
-    train.py
-    predict.py
-    planner.py
-    simulate.py
-  models/                saved models
-  frontend/app.py        Streamlit MVP (+ frontend/ui.py styles and charts)
-  outputs/               submission CSVs
-  MODEL_CARD.md
-  PLAN.md
-```
+The current layout is in the "Folders" table in `README.md`.

@@ -47,14 +47,13 @@ python -m pytest -q tests/test_replay.py
 | `frontend/` | Streamlit app (`app.py` page, `ui.py` styles and charts) |
 | `models/` | Saved models used by `predict.py` and the app (= Submission #4) |
 | `outputs/` | CSVs from the last `predict.py` run |
-| `outputs_sub1..4/`, `models_sub1..4/` | CSVs and models of each submission |
+| `submissions/sub1..4/` | `models/` and `outputs/` of each submission |
 | `dataset/` | Raw data (read-only) and cleaned data from `python src/clean.py`; see `dataset/DATA_CLEANING.md` |
 | `tests/` | Submission format checks and replay tests |
-| `backtest/` | 4-case backtest harness and results |
+| `backtest/` | 4 backtest cases, models per period, `results/` (backtest and local scoreboard CSVs) |
 | `results/` | Model search and tuning logs |
-| `experiments/` | Notes and scripts for ideas that were tried; `RESULT.md` in each folder |
-| `design/` | App mockup and design notes |
-| `COMPETITION_INFO.md`, `PLAN.md` | Rules and data facts; approach and plan |
+| `experiments/` | Ideas that were tried: `RESULT.md`, logs and the scripts that differ from `src/` (shared code is read from `src/`) |
+| `docs/` | `COMPETITION_INFO.md` (rules, data facts), `PLAN.md` (approach), `SYSTEM_DESCRIPTION.md`, `design/` (app mockup) |
 
 ## Retrain
 

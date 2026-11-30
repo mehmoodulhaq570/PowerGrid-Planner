@@ -17,6 +17,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(1, str(Path(__file__).resolve().parents[2] / "src"))  # shared code not copied here
 import tune_c  # noqa: E402
 from features import FEAT, FOLDS, PROC  # noqa: E402
 from planner import plan_station  # noqa: E402

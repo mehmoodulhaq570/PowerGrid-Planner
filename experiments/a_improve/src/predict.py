@@ -16,6 +16,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(1, str(Path(__file__).resolve().parents[3] / "src"))  # shared code not copied here
 from clean import clean_folder  # noqa: E402
 from features import features_a, features_b, test_panel  # noqa: E402
 from planner import plan_all  # noqa: E402
