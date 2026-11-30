@@ -132,6 +132,12 @@ Pick the test folder in the sidebar and press **Run models**, or open
 `http://localhost:8501/?run=1` to run on open. The app only uses the saved models in `models/`
 and gives the same 3 CSVs as `predict.py`.
 
+![PowerGrid Planner app: overview tab](docs/images/app_overview.png)
+
+![PowerGrid Planner app: shedding plan tab](docs/images/app_shedding_plan.png)
+
+Both screenshots are from a real run on `dataset/raw/test` (Submission #4 models, window 0).
+
 **Checks:**
 
 ```bash

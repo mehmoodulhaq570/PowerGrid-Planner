@@ -98,6 +98,12 @@
   experiments/: a_boost/final/ removed (same as final_package.zip); copies identical to src/ removed;
   kept copies fall back to src/ for imports. Checks: predict = Sub #4 byte-identical, tests pass.
 
+- 2026-11-30 Task A ceiling check (scratchpad only, no code change): TRUE target-day load + shedding as
+  features gives block AUC 0.776 / 0.812 vs ours 0.772 / 0.808 -> model is near the ceiling.
+  Public A uses 5 windows (~45 positives): AUC std 0.049 = ~0.7 points, same size as the gap to the top team.
+  Mild mismatch: training uses observed target-day weather, test has a noisier forecast.
+- 2026-11-30 README: app screenshots in docs/images/ (overview, shedding plan; light mode, real run).
+
 ## Left to do
 - Final = Sub #4 (submitted). Zip code + MODEL_CARD.md for the code form by 6 PM. Practise demo.
 
