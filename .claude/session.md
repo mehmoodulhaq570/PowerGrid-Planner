@@ -102,10 +102,37 @@
   features gives block AUC 0.776 / 0.812 vs ours 0.772 / 0.808 -> model is near the ceiling.
   Public A uses 5 windows (~45 positives): AUC std 0.049 = ~0.7 points, same size as the gap to the top team.
   Mild mismatch: training uses observed target-day weather, test has a noisier forecast.
+  F1 same story: TRUE info gives best F1 0.30 / 0.41 vs ours 0.29 / 0.39; public 5-window F1 std 0.087.
+  Cut-off 0.145 is fine (honest cross-fold loss 0.015-0.03). Gap to top team = public noise, not a bug.
 - 2026-11-30 README: app screenshots in docs/images/ (overview, shedding plan; light mode, real run).
+- 2026-11-30 README rewritten (problem -> approach -> results -> quick start -> layout). Title "PowerGrid Planner".
+  GitHub repo renamed PowerGrid-Planner; origin = https://github.com/mehmoodulhaq570/PowerGrid-Planner.git.
+- 2026-11-30 CLAUDE.md updated: project status (competition over), new layout, regression check, Task A findings.
+- 2026-12-02 Top solution pitch film (FEEDER24_Pitch_Film_4K30.mp4, untracked, 365 MB) transcribed:
+  burned-in captions read with Tesseract -> docs/PITCH_FILM_TRANSCRIPT.md. Their claims are from their own
+  validation, not checked. Comparison with ours:
+  - Cleaning, leak fix, validation (7d history -> 1 day, 2 forward folds), risk-aware planning: same as ours.
+  - Task B: they blend 4 GBM families x 3 seeds + 4 GPU nets (MLP, gated, TCN, FT-Transformer), RMSE 0.74 -> 0.29,
+    R2 0.97. Ours: 2 LightGBM, baseline 0.725 -> 0.341 / 0.431, R2 0.960 / 0.946. ~15% lower RMSE = real gap,
+    but only ~+0.15 pts (B ~ 15 x R2).
+  - Task A: GBM + hourly hazard model, AUC ~0.80. Ours 0.772 / 0.808, both at ceiling. No gap.
+  - Task C: exact constraint programming per station-day (surge, 2h, 6h as hard rules), 4 reserves x 200 scenarios.
+    Ours: greedy per hour + penalties, ~22 candidates x 40 scenarios. Perfect-demand bound 122k vs ours 259k is
+    mostly forecast error; local search only gave 256k (-1.2%). Exact solver likely +1-3% = ~+0.1-0.3 pts.
+  - Size/speed: theirs 26 MB, "minutes"; ours 18.9 MB, 23.7 s. We are ahead.
+  - Their robustness test: 9 planted data traps; ours: 4 backtest cases (UTC, kW, duplicates, noisy weather).
+  - Total gap likely < 0.5 pts, inside public-board noise.
 
 ## Left to do
-- Final = Sub #4 (submitted). Zip code + MODEL_CARD.md for the code form by 6 PM. Practise demo.
+- Competition over (deadline was 28 Nov). Final = Sub #4.
+- Commit + push the restructure, README, screenshots and CLAUDE.md (user to approve; nothing committed yet).
+- Fill in the Sub #4 public scores (and final rank) in README when known.
+- Optional: hide the local folder path in the sidebar of docs/images/app_overview.png.
+- Optional (from the pitch film comparison, in experiments/ only, final models stay as they are):
+  1. Task C exact solver (OR-Tools CP-SAT per station-day) inside planner_risk. Best value: adds no model size.
+  2. Task B neural-net blend (MLP / FT-Transformer). Small gain, costs size and speed; torch here is CPU only.
+  3. More planted data traps in the backtest (aim for 9 kinds).
+- Decide: commit docs/PITCH_FILM_TRANSCRIPT.md? Keep the 365 MB video out of git (add to .gitignore).
 
 ## Decisions
 - Solo. Stack: pandas + LightGBM + greedy shedding planner + Streamlit.

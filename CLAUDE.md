@@ -1,11 +1,12 @@
-# FEEDER-24 project rules
+# PowerGrid Planner (FEEDER-24) project rules
 
-Competition project. Deadline 6:00 PM, 28 Nov 2026. Solo.
+Competition project, solo. Development ended 6:00 PM, 28 Nov 2026. Final = Submission #4 (4 of 6 used).
+GitHub repo: `PowerGrid-Planner`. Work now is cleanup, docs and analysis. The final models stay as they are.
 
 ## Source of truth
 - `docs/COMPETITION_INFO.md`: rules, tasks, scoring, dataset facts and data problems (from the PDF and our checks).
-- `docs/PLAN.md`: our architecture, approach and time plan.
-- Before any key decision (cleaning, features, validation, model choice, cut-off, safety margin, submission, app design), check it against both files.
+- `docs/PLAN.md`: our original approach and time plan. `docs/SYSTEM_DESCRIPTION.md`: the final system in full.
+- Before any key decision (cleaning, features, validation, model choice, cut-off, safety margin, submission, app design), check it against these files.
 - If a decision breaks a rule in `docs/COMPETITION_INFO.md`, stop and tell me.
 - If a decision changes the plan, update `docs/PLAN.md` and note it in `.claude/session.md`.
 
@@ -17,8 +18,21 @@ Competition project. Deadline 6:00 PM, 28 Nov 2026. Solo.
 - The app must run saved models on any test-style folder, with no code edits.
 - Keep `MODEL_CARD.md` updated as we go.
 
+## Layout
+- `src/` stays flat (scripts import each other; the app imports `src`). `frontend/` = Streamlit app.
+- `models/` and `outputs/` = Submission #4. Don't overwrite them. Put new tries in `experiments/<name>/` with a `RESULT.md`.
+- `submissions/subN/{models,outputs}/` = backups of each submission.
+- `backtest/` = 4 cases + per-period models; result CSVs go to `backtest/results/`.
+- Experiment scripts keep only files that differ from `src/` and read the rest from `src/`.
+- README screenshots: `docs/images/`. Capture them from a real app run on `dataset/raw/test`, light mode, under 300 KB each.
+
 ## Working
 - Raw data in `dataset/raw/` is read-only. Cleaned data is in `dataset/processed/` (made by `python src/clean.py`).
 - `dataset/DATA_CLEANING.md` explains every cleaning step. Use `demand` as the Task B target and `complaints_prev` (never `complaints_24h_leaky`) for Task A.
 - Prefer small, fast models (size and speed are judged).
 - All plots use `src/plot_style.py` (`style()` and `save()`), copied from the user's Solar FYP project style: serif font, bold titles and labels, dashed grid, 300 dpi.
+- After a change, check that `python src/predict.py dataset/raw/test <dir>` still matches `submissions/sub4/outputs/` byte for byte, then run `tests/check_submission.py` and `pytest tests/test_replay.py`.
+
+## Known findings
+- Task A is near its ceiling. Even the true target-day load + shedding gives only AUC 0.776 / 0.812 and F1 about 0.30 / 0.41 (ours 0.772 / 0.808, F1 0.29 / 0.39).
+- The public board (5 windows, about 45 trips) has noise of ±0.05 AUC and ±0.09 F1. Don't chase public Task A points.
