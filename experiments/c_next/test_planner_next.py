@@ -7,7 +7,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from planner_next import ErrorPool, Station, plan_all_risk, plan_station_next  # noqa: E402
-from planner_risk import ResidPool  # noqa: E402
+from planner_risk import ResidPool, plan_outlook  # noqa: E402
 from replay import replay_station  # noqa: E402
 
 W, C = np.array([1.0, 1.0, 1.5, 2.0, 3.0, 10.0]), np.array([0, 0, 0, 0, 0, 1])
@@ -61,3 +61,5 @@ def test_drop_in():
     for r in (a, b, c):
         assert r["shed"].isin([0, 1]).all() and r.loc[r.critical == 1, "shed"].sum() == 0
         assert r.loc[r.hour == 3, "shed"].sum() <= 5
+    hours, _ = plan_outlook(c, ErrorPool(pool.assign(pred=2.0)))      # the app's outlook works with the new pool
+    assert len(hours) == 24

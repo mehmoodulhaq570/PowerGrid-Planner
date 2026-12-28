@@ -45,10 +45,10 @@ if __name__ == "__main__":
     for a in sys.argv[1:] or ["next:"]:
         n, o = a.split(":")
         setups.append((n, {k: ast.literal_eval(v) for k, v in (x.split("=") for x in o.split(",") if x)}))
-    with Pool(3) as p:
+    with Pool(2) as p:
         t = pd.DataFrame(sum(p.map(one, [(c, setups) for c in ST.CASES], chunksize=1), []))
     for n, g in t.groupby("planner", sort=False):
         g = g.drop(columns="planner").set_index("case")
         g.loc["mean"] = g.mean()
         print(n + "\n" + g[["C_cost", "C_saving", "overload_cost", "shed_cost", "penalties", "overload_hours", "seconds"]].round(3).to_string() + "\n")
-    t.to_csv(Path(__file__).resolve().parent / "backtest_v5.csv", index=False)
+    t.to_csv(Path(__file__).resolve().parent / "results" / "backtest_v5.csv", index=False)

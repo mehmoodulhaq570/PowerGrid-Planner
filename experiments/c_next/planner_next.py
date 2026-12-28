@@ -28,7 +28,7 @@ from planner_risk import ResidPool  # noqa: E402
 PICKUP, K_CAP = 0.12, 3
 DAILY_MAX, DAILY_PEN, RUN_MAX, RUN_PEN = 6, 15.0, 2, 15.0
 STARTS = [(m, s) for s in (0.0, 4.0) for m in (0.0, 0.04, 0.08, 0.12, 0.16)]     # greedy plans (margin, spread)
-DEFAULT = dict(rel="station", scale=1.0, tau=0.0, soft=0.0, hours=0, bias=1.0, starts=2, pairs=True, shakes=5, search=True)
+DEFAULT = dict(rel="feeder", scale=1.1, tau=0.0, soft=0.0, hours=0, bias=1.0, starts=2, pairs=True, shakes=5, search=True)
 
 # ---- one feeder: 22 states (k = shed hours in a row, capped at 3; n = shed hours today, capped at 6; k <= n)
 _ST = [(k, n) for n in range(7) for k in range(min(n, 3) + 1)]
@@ -261,7 +261,7 @@ def plan_station_next(P, A, w, c, E, q, soft=0.0, starts=2, pairs=True, shakes=5
 def plan_all_risk(df, pool, pred_col="demand_mw", seed=0, **opts):
     """Same input and output as planner_risk.plan_all_risk. pool: ErrorPool, ResidPool, or the error table itself.
     `seed`, S and local_search of the old planner are accepted and ignored (all past days are used, fixed seed).
-    `scale` is used: the old setting 1.3 is not needed here, leave it at 1.0."""
+    `scale` is used: chosen 1.1 on validation (the old planner needed 1.3)."""
     o = {**DEFAULT, **{k: v for k, v in opts.items() if k in DEFAULT}}
     if not isinstance(pool, ErrorPool):
         pool = ErrorPool(pool)
