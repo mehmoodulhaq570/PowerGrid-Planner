@@ -36,5 +36,5 @@ GitHub repo: `PowerGrid-Planner`. The main version is now version 5 (28 Dec 2026
 - Score Task C with `experiments/v5/score_true.py`: the original backtest answers are wrong in hours without a meter reading.
 
 ## Known findings
-- Task A is near its ceiling. Even the true target-day load + shedding gives only AUC 0.776 / 0.812 and F1 about 0.30 / 0.41 (ours 0.772 / 0.808, F1 0.29 / 0.39).
+- Task A has little left to gain. The old block model reached only AUC 0.776 / 0.812 even with the true target-day load and shedding; version 5 is at 0.779 / 0.821 (F1 0.295 / 0.422) thanks to the 48-hour trip effect and the better forecast.
 - The public board (5 windows, about 45 trips) has noise of ±0.05 AUC and ±0.09 F1. Don't chase public Task A points.
