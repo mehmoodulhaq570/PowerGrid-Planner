@@ -18,6 +18,10 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 PROC = ROOT / "dataset" / "processed"
 FEAT = PROC / "features"
+# models/ = version 5 (made by experiments/v5/build.py). The competition version stays in submissions/sub4/.
+# Its training scripts (train_b, train_a, train_a_hourly, tune_c, tune_c_risk) write to RETRAIN, never to models/.
+SUB4 = ROOT / "submissions" / "sub4" / "models"
+RETRAIN = ROOT / "experiments" / "sub4_retrain" / "models"
 
 HIST = 7
 WVARS = ["temp_c", "humidity", "wind_kmh", "rain_mm", "cloud_pct"]

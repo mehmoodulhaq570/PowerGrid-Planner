@@ -1,7 +1,11 @@
 # FEEDER-24 — System Description
 
 Technoverse 5.0 ML competition, 28 Nov 2026. Solo entry.
-This file describes the final system (Submission #4; the later version 5 is in `experiments/v5/RESULT.md`): data cleaning, the three task models,
+**Sections 3 to 10 describe the competition version, Submission #4 (`submissions/sub4/`).** The main version is now
+version 5: same cleaning, windows and app, but a demand formula (Task B), a hazard model (Task A) and a whole-day
+planner (Task C). See `MODEL_CARD.md` and `experiments/v5/RESULT.md`.
+
+This file describes the final competition system (Submission #4): data cleaning, the three task models,
 validation, scores, and the app. More detail: `MODEL_CARD.md`, `dataset/DATA_CLEANING.md`.
 
 ---

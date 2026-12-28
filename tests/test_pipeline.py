@@ -13,7 +13,7 @@ import predict  # noqa: E402
 
 RAW = ROOT / "dataset" / "raw" / "test"
 FILES = list(predict.REQUIRED)
-MODELS = {"sub4": ROOT / "models", "v5": ROOT / "experiments" / "v5" / "models"}
+MODELS = {"v5": ROOT / "models", "sub4": ROOT / "submissions" / "sub4" / "models"}
 
 
 @pytest.fixture(scope="session", params=list(MODELS), autouse=True)
@@ -21,7 +21,7 @@ def models(request):
     """Every test runs with Submission #4 and with version 5."""
     predict.MODELS = MODELS[request.param]
     yield request.param
-    predict.MODELS = MODELS["sub4"]
+    predict.MODELS = MODELS["v5"]
 
 
 @pytest.fixture(scope="session")

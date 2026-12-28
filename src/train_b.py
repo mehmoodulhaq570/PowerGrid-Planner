@@ -17,10 +17,10 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from features import FEAT, fold_masks  # noqa: E402
+from features import FEAT, RETRAIN, fold_masks  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
-MODELS = ROOT / "models"
+MODELS = RETRAIN
 NON_FEAT = {"window_id", "date", "feeder_id", "y", "feeder_idx"}
 PARAMS = dict(objective="regression", learning_rate=0.05, num_leaves=63, min_data_in_leaf=100,
               feature_fraction=0.8, bagging_fraction=0.8, bagging_freq=1, lambda_l2=1.0,
@@ -141,7 +141,7 @@ def main():
     df[["date", "feeder_id", "hour", "y", "pred_oof"]].to_parquet(FEAT / "train_b_oof.parquet", index=False)
 
     # ---- 3. final models on all data
-    MODELS.mkdir(exist_ok=True)
+    MODELS.mkdir(parents=True, exist_ok=True)
     mem_meta, imp = [], None
     for v in members:
         kind = variants[v][0]

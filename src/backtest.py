@@ -7,6 +7,8 @@ Honest scores: each case uses models trained WITHOUT its period (same settings a
 features, rounds, seeds, cut-off, planner). Task A uses the hour-level model when models/ has one. Final models saw all training days, so they are never
 scored on training days.
 
+This scores the competition version (Submission #4). Version 5: experiments/v5/build.py backtest.
+
 Run: python src/backtest.py           (all cases)
 """
 from __future__ import annotations
@@ -21,13 +23,13 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from features import FEAT  # noqa: E402
+from features import FEAT, SUB4  # noqa: E402
 from make_backtest import BT, make_case  # noqa: E402
 import predict  # noqa: E402
 from evaluate import score  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
-MODELS = ROOT / "models"
+MODELS = SUB4
 
 # held-out periods: models for these cases never train on target days inside the period
 PERIODS = {

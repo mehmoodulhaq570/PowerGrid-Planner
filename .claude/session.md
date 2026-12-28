@@ -125,15 +125,15 @@
 
 - 2026-12-28 New app (day board, one station, model checks), pipeline fixes for unusual folders, tests/ for both.
 - 2026-12-28 Version 5 in experiments/v5/ (trees wt/a-trips, wt/b-demand, wt/c-plan merged): better than Sub #4 on A, B
-  and C. src/predict.py picks the engine from the models folder; models/ is still Sub #4 (CSVs unchanged).
+  and C. src/predict.py picks the engine from the models folder.
   Backtest answers for hours without a reading were wrong by 0.81 MW; use experiments/v5/truth.parquet + score_true.py.
+- 2026-12-28 User decided: version 5 is the main version. models/ + outputs/ = version 5, Sub #4 stays in submissions/sub4/.
+  Old training scripts write to experiments/sub4_retrain/models/.
 
 ## Left to do
-- User decides: make version 5 the main version (models/, outputs/) or keep it in experiments/.
 - Competition over (deadline was 28 Nov). Final = Sub #4.
-- Commit + push the restructure, README, screenshots and CLAUDE.md (user to approve; nothing committed yet).
+- Branch claude/happy-dirac-soqbax holds all work of 28 Dec 2026; not merged into main yet.
 - Fill in the Sub #4 public scores (and final rank) in README when known.
-- Optional: hide the local folder path in the sidebar of docs/images/app_overview.png.
 - Optional (from the pitch film comparison, in experiments/ only, final models stay as they are):
   1. Task C exact solver (OR-Tools CP-SAT per station-day) inside planner_risk. Best value: adds no model size.
   2. Task B neural-net blend (MLP / FT-Transformer). Small gain, costs size and speed; torch here is CPU only.

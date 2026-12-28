@@ -6,7 +6,7 @@
    the forecast is the Task B out-of-fold prediction (the model never saw those days);
    supply = forecast station demand x an r profile sampled from a test station-day.
 3. For each margin: plan with the forecast, replay against the true demand, sum the cost.
-4. Save the margin with the lowest total cost to models/task_c.json.
+4. Save the margin with the lowest total cost to experiments/sub4_retrain/models/task_c.json.
 
 Run: python src/tune_c.py
 """
@@ -22,15 +22,16 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from features import FEAT, FOLDS, PROC, features_b, test_panel  # noqa: E402
+from features import FEAT, FOLDS, PROC, RETRAIN, SUB4, features_b, test_panel  # noqa: E402
 from planner import plan_station  # noqa: E402
-from predict import MODELS, ROOT, load_b, predict_b  # noqa: E402
+from predict import ROOT, load_b, predict_b  # noqa: E402
 from replay import replay_station  # noqa: E402
 
 # run 1 (spread 0): margins 0..0.30 tried, best 0.08 on both folds; outside 0.02-0.15 clearly worse.
 MARGINS = [0.04, 0.06, 0.08, 0.10, 0.12]
 SPREADS = [0.0, 0.5, 1.0, 2.0, 4.0]
 rng = np.random.default_rng(42)
+MODELS = RETRAIN
 
 
 def test_ratios(feeders, cal):
@@ -38,7 +39,7 @@ def test_ratios(feeders, cal):
            for k in ["meter", "weather", "trips", "task_a", "task_b", "station_supply"]}
     p = test_panel(res, feeders)
     fb = features_b(p, feeders, cal)
-    fb["pred"] = predict_b(fb, load_b())
+    fb["pred"] = predict_b(fb, load_b(RETRAIN if (RETRAIN / "task_b_meta.json").exists() else SUB4))
     st = fb.merge(feeders[["feeder_id", "grid_station"]], on="feeder_id").groupby(
         ["window_id", "grid_station", "hour"])["pred"].sum().reset_index()
     st = st.merge(res["station_supply"], on=["window_id", "grid_station", "hour"])
@@ -131,6 +132,7 @@ def main():
           f"B {grid.loc[[b1], 'B'].values[0]:.0f}) vs no-shed {tab.loc['no_shed', 'total']:.0f}, "
           f"perfect-forecast plan {tab.loc['oracle', 'total']:.0f}  ({time.time() - t0:.0f}s)")
 
+    MODELS.mkdir(parents=True, exist_ok=True)
     (MODELS / "task_c.json").write_text(json.dumps(dict(
         margin=margin, spread=spread, cost=best_cost,
         costs={f"{k[0]}|{k[1]}": float(x) for k, x in grid["total"].items()},
@@ -139,7 +141,7 @@ def main():
         test_supply_ratio_quantiles=q, station_days=len(cases)), indent=2))
     for name in ["feeders.csv", "calendar.csv"]:          # keep a copy with the models for new folders
         shutil.copy(ROOT / "dataset" / "raw" / name, MODELS / name)
-    print("saved models/task_c.json")
+    print(f"saved {MODELS / 'task_c.json'}")
 
 
 if __name__ == "__main__":

@@ -1,10 +1,10 @@
 """Version 5 = best of the three trees: formula demand model (B), hazard model (A), planner (C).
 
-    python experiments/v5/build.py final        -> experiments/v5/models/          (trained on all days)
+    python experiments/v5/build.py final        -> models/                         (trained on all days)
     python experiments/v5/build.py heldout      -> experiments/v5/heldout/<period>/ (never saw the backtest period)
     python experiments/v5/build.py backtest     4 cases, same scoring as src/backtest.py -> experiments/v5/backtest.csv
 
-Needs experiments/b_boost/{models,heldout,train_b_oof.parquet} (train_b2.py) and truth.parquet (truth.py). models/ (Submission #4) is only read.
+Needs experiments/b_boost/{models,heldout,train_b_oof.parquet} (train_b2.py) and truth.parquet (truth.py). Submission #4 is only read.
 """
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ ROOT = HERE.parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "experiments" / "a_next"), str(ROOT / "experiments" / "b_boost"),
                 str(ROOT / "experiments" / "c_next")]
 import predict  # noqa: E402
-from features import FOLDS  # noqa: E402
+from features import FOLDS, SUB4  # noqa: E402
 
 BB = ROOT / "experiments" / "b_boost"
 OOF = BB / "train_b_oof.parquet"
@@ -69,9 +69,9 @@ def assemble(out: Path, period=None, threshold=None) -> dict:
     src = BB / ("models" if period is None else f"heldout/models_{period}")
     for f in ["normal_model.npz", "correction.npz", "meta.json"]:
         shutil.copy(src / f, out / f)
-    shutil.copy((ROOT / "models" if period is None else ROOT / "backtest" / f"models_{period}") / "feeder_profile.parquet", out)
+    shutil.copy((SUB4 if period is None else ROOT / "backtest" / f"models_{period}") / "feeder_profile.parquet", out)
     for f in ["feeders.csv", "calendar.csv"]:
-        shutil.copy(ROOT / "models" / f, out / f)
+        shutil.copy(SUB4 / f, out / f)
     a = T.train(OOF, exclude=period and PERIODS[period], out=out, threshold=threshold)
     pool = error_pool()
     pool[outside(pool["date"], period)].to_parquet(out / "task_c_resid.parquet", index=False)
@@ -82,9 +82,9 @@ def assemble(out: Path, period=None, threshold=None) -> dict:
 
 
 def final():
-    out = HERE / "models"
+    out = ROOT / "models"
     a = assemble(out)
-    old = json.loads((ROOT / "models" / "task_b_meta.json").read_text())
+    old = json.loads((SUB4 / "task_b_meta.json").read_text())
     (out / "task_a_meta.json").write_text(json.dumps(dict(
         chosen="hazard", kind="hazard", threshold=a["threshold"], prior=0.05, pooled_f1=a["pooled_f1"],
         cv={f"hazard|{f}": dict(auc=v["auc"]) for f, v in a["cv"].items()},
@@ -98,7 +98,7 @@ def final():
 
 
 def heldout():
-    th = json.loads((HERE / "models" / "task_a_hazard.json").read_text())["threshold"]
+    th = json.loads((ROOT / "models" / "task_a_hazard.json").read_text())["threshold"]
     for p in PERIODS:
         assemble(HERE / "heldout" / p, p, th)
         print("held-out models", p, flush=True)

@@ -2,7 +2,7 @@
 block probability = 1 - prod over its 6 hours of (1 - p_hour).
 
 1. Fold check (same folds as src/train_a.py) -> AUC per fold and the F1 cut-off on pooled folds.
-2. Final models on all training days -> models/ (hourly files + task_a_meta.json).
+2. Final models on all training days -> experiments/sub4_retrain/models/ (hourly files + task_a_meta.json).
 Set CAUSES to the 4 causes to train one model per cause instead (step 2), else [] for one model.
 Run (from the package root, with dataset/ next to src/): python src/train_a_hourly.py
 """
@@ -21,11 +21,11 @@ from sklearn.metrics import f1_score, roc_auc_score
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent                               # package root
 sys.path.insert(0, str(HERE))
-from features import fold_masks  # noqa: E402
+from features import RETRAIN, fold_masks  # noqa: E402
 from train_a import add_rates, block_pred_features, best_f1, report  # noqa: E402
 
 FEAT = ROOT / "dataset" / "processed" / "features"
-OUT = ROOT / "models"
+OUT = RETRAIN
 SEEDS = [42, 7, 2024]
 CAUSES: list[str] = []        # [] = one model for all trips
 HOUR_PARAMS = dict(objective="binary", learning_rate=0.03, num_leaves=15, min_data_in_leaf=400,

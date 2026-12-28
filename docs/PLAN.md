@@ -169,4 +169,4 @@ cases. A change is kept only if it is better on both folds and on the backtest m
 | Design | Many identical cards, no focus | One board of all feeders and hours is the main element, the rest stays quiet |
 | Software | Three trees change the same files | Each tree writes only to `experiments/<name>/`; the merge step alone changes `src/` |
 | Machine learning | Many tries on the same folds overfit them | Both folds must agree, the backtest is used once per final candidate, A and C are scored again with the new B |
-| Rules | `models/` is Submission #4 | It stays. The new version lives in `experiments/` until the user promotes it |
+| Rules | `models/` is Submission #4 | It stayed so until the user made version 5 the main version (28 Dec 2026) |

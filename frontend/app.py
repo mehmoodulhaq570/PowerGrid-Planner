@@ -22,7 +22,7 @@ sys.path.insert(0, str(HERE))
 import predict  # noqa: E402
 import ui  # noqa: E402
 
-MODEL_SETS = {"Submission #4": ROOT / "models", "Version 5": ROOT / "experiments" / "v5" / "models"}
+MODEL_SETS = {"Version 5": ROOT / "models", "Submission #4": ROOT / "submissions" / "sub4" / "models"}
 if os.environ.get("FEEDER24_MODELS"):
     MODEL_SETS = {"Custom": Path(os.environ["FEEDER24_MODELS"]), **MODEL_SETS}
 MODEL_SETS = {k: v for k, v in MODEL_SETS.items() if (v / "task_c.json").exists()}

@@ -86,7 +86,7 @@ def predict_b2(res: dict, feeders: pd.DataFrame, cal: pd.DataFrame, model_dir, c
 def main():
     from clean import clean_folder
     folder, out = Path(sys.argv[1]), sys.argv[2]
-    md = sys.argv[3] if len(sys.argv) > 3 else HERE.parent / "experiments" / "b_boost" / "models"
+    md = sys.argv[3] if len(sys.argv) > 3 else HERE.parent / "models"
     st = lambda n: next(q for q in [folder / n, folder.parent / n] if q.exists())
     feeders, cal = pd.read_csv(st("feeders.csv"), parse_dates=["commissioned"]), pd.read_csv(st("calendar.csv"), parse_dates=["date"])
     res = clean_folder(folder, feeders)

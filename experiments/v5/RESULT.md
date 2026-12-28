@@ -1,7 +1,7 @@
 # Version 5: the best of three trees (28 Dec 2026)
 
 Demand formula (B, `experiments/b_boost`), hazard model (A, `experiments/a_next`), whole-day planner
-(C, `experiments/c_next`). `models/` is still Submission #4. No scoreboard was used for any choice.
+(C, `experiments/c_next`). It is the main version since 28 Dec 2026: `models/` and `outputs/`. No scoreboard was used for any choice.
 
 ## Against Submission #4
 
@@ -39,6 +39,6 @@ python experiments/b_boost/train_b2.py                       # and again with --
 python experiments/v5/truth.py
 python experiments/v5/build.py final heldout backtest
 python experiments/v5/score_true.py
-python src/predict.py dataset/raw/test experiments/v5/outputs experiments/v5/models
+python src/predict.py dataset/raw/test outputs
 ```
 `check_planner.py`: search effort and the overload chance. Settings of the planner: `planner.json`.

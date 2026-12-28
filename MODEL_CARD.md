@@ -1,5 +1,27 @@
 # Model Card — FEEDER-24
 
+The main version is **version 5** (28 Dec 2026, after the competition, never submitted). The competition version,
+Submission #4, is described further down and kept in `submissions/sub4/`.
+
+## Version 5 in short
+- **Data preparation:** as below, plus: hours after an outage are divided by the restart surge (× 1.12 / 1.24 / 1.36, also
+  after half-hour outages) and used as history. About 2,300 half-hour outages missing from the logs are detected.
+- **Validation:** the same two folds and 4 backtest cases as below. Fitted numbers never use the held-out period.
+- **Task B, `src/normal_model.py`, `features_b2.py`, `predict_b2.py`:** demand formula (feeder shape by hour, cooling ×
+  humidity, day type, holiday, growing rooftop solar), level from the last 7 days, 200 small correction trees.
+  RMSE 0.307 / 0.367 MW, R² 0.968 / 0.962. Backtest 0.350 MW on measured hours.
+- **Task A, `src/hazard.py`:** ridge logistic hazard per hour, about 50 numbers. AUC 0.779 / 0.821, backtest 0.791.
+- **Cut-off (Task A):** 0.18, best F1 on both folds pooled. F1 0.295 / 0.422, backtest 0.329.
+- **Safety margin (Task C), `src/planner_next.py`:** no fixed margin. Whole-day search, judged on about 480 past error
+  days, scaled with today's load and × 1.1 (chosen on validation). Backtest cost 9,262 on corrected demand
+  (Submission #4: 12,579) and 14,278 on the original answers (14,902).
+- **Size and run time:** 4.9 MB, about 60 s for the 15 test windows on one CPU core.
+- **Limits:** see `experiments/v5/RESULT.md`.
+
+# Submission #4 (competition version)
+
+Paths such as `models/...` in this part mean `submissions/sub4/models/...`.
+
 ## Data preparation
 - Meter time shifted from UTC to PKT (+5 h). Exact duplicates dropped (2,273 train, 495 test).
 - 7 feeders reported kW for part of train (35,684 readings). Fixed per period, divided by 1000.
@@ -136,8 +158,8 @@ fallback to the feeder's typical month × hour demand. It did not affect the rea
 ## Final submission
 - Submission #4 (final): Task A = hour-level model (above), Task B = Submission #2 models,
   Task C = risk-aware planner as in Submission #3. Only Task A differs from Submission #3.
-- CSVs in `outputs/` (backup in `submissions/sub4/outputs/` and `submissions/sub4/models/`), made by `python src/predict.py <test_folder> outputs`; the app
-  (`python -m streamlit run frontend/app.py`) gives the same files.
+- CSVs in `submissions/sub4/outputs/`, made by `python src/predict.py <test_folder> <out_folder> submissions/sub4/models`;
+  the app gives the same files with Submission #4 picked under Models.
 - Public points so far: Sub #1 11.56 / 13.30 / 22.62, Sub #2 11.55 / 13.40 / 22.47,
   Sub #3 11.55 / 13.40 / 22.58. Recorded only; no choice was made from them.
 - Every number comes from code. No hand edits.

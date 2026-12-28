@@ -23,7 +23,8 @@ task = sys.argv[1] if len(sys.argv) > 1 else "a"
 
 if task == "a":
     import json
-    from train_a import MODELS, PARAMS, add_rates, block_pred_features
+    from features import SUB4 as MODELS
+    from train_a import PARAMS, add_rates, block_pred_features
     meta = json.loads((MODELS / "task_a_meta.json").read_text())
     cols = meta["features"]
     fa = pd.read_parquet(FEAT / "train_a.parquet")

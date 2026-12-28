@@ -1,7 +1,7 @@
 # PowerGrid Planner (FEEDER-24) project rules
 
 Competition project, solo. Development ended 6:00 PM, 28 Nov 2026. Final = Submission #4 (4 of 6 used).
-GitHub repo: `PowerGrid-Planner`. Work now is cleanup, docs and analysis. The final models stay as they are.
+GitHub repo: `PowerGrid-Planner`. The main version is now version 5 (28 Dec 2026, after the competition, never submitted).
 
 ## Source of truth
 - `docs/COMPETITION_INFO.md`: rules, tasks, scoring, dataset facts and data problems (from the PDF and our checks).
@@ -20,7 +20,7 @@ GitHub repo: `PowerGrid-Planner`. Work now is cleanup, docs and analysis. The fi
 
 ## Layout
 - `src/` stays flat (scripts import each other; the app imports `src`). `frontend/` = Streamlit app.
-- `models/` and `outputs/` = Submission #4. Don't overwrite them. Put new tries in `experiments/<name>/` with a `RESULT.md`.
+- `models/` and `outputs/` = version 5, made by `experiments/v5/build.py final` and `predict.py`. Don't overwrite them otherwise. Submission #4 (competition final) = `submissions/sub4/`, never change it. Put new tries in `experiments/<name>/` with a `RESULT.md`.
 - `submissions/subN/{models,outputs}/` = backups of each submission.
 - `backtest/` = 4 cases + per-period models; result CSVs go to `backtest/results/`.
 - Experiment scripts keep only files that differ from `src/` and read the rest from `src/`.
@@ -31,7 +31,9 @@ GitHub repo: `PowerGrid-Planner`. Work now is cleanup, docs and analysis. The fi
 - `dataset/DATA_CLEANING.md` explains every cleaning step. Use `demand` as the Task B target and `complaints_prev` (never `complaints_24h_leaky`) for Task A.
 - Prefer small, fast models (size and speed are judged).
 - All plots use `src/plot_style.py` (`style()` and `save()`), copied from the user's Solar FYP project style: serif font, bold titles and labels, dashed grid, 300 dpi.
-- After a change, check that `python src/predict.py dataset/raw/test <dir>` still matches `submissions/sub4/outputs/` byte for byte, then run `tests/check_submission.py` and `pytest tests/test_replay.py`.
+- `src/predict.py` picks the engine from the models folder it is given (third argument).
+- After a change, check that `python src/predict.py dataset/raw/test <dir>` still matches `outputs/` byte for byte, and with `submissions/sub4/models` as third argument `submissions/sub4/outputs/` (one `trip_prob` may differ by 1e-16 between machines). Then run `tests/check_submission.py` and `pytest tests`.
+- Score Task C with `experiments/v5/score_true.py`: the original backtest answers are wrong in hours without a meter reading.
 
 ## Known findings
 - Task A is near its ceiling. Even the true target-day load + shedding gives only AUC 0.776 / 0.812 and F1 about 0.30 / 0.41 (ours 0.772 / 0.808, F1 0.29 / 0.39).

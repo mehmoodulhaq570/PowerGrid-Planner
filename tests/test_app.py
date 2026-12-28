@@ -9,7 +9,7 @@ from streamlit.testing.v1 import AppTest
 ROOT = Path(__file__).resolve().parents[1]
 
 
-@pytest.fixture(params=["models", "experiments/v5/models"])
+@pytest.fixture(params=["models", "submissions/sub4/models"])
 def models(request, monkeypatch):
     monkeypatch.setenv("FEEDER24_MODELS", str(ROOT / request.param))
 

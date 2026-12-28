@@ -23,10 +23,9 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import tune_c  # noqa: E402
-from features import FEAT, FOLDS, PROC  # noqa: E402
+from features import FEAT, FOLDS, PROC, RETRAIN as MODELS  # noqa: E402
 from planner import plan_station  # noqa: E402
 from planner_risk import ResidPool, plan_station_risk  # noqa: E402
-from predict import MODELS  # noqa: E402
 from replay import replay_station  # noqa: E402
 
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
@@ -52,6 +51,7 @@ def main():
     # error pool: out-of-fold forecast errors on every training day with a real truth value
     pool_df = v[v["pred_oof"].notna() & v["truth"].notna()].assign(resid=lambda x: x["truth"] - x["pred_oof"])
     pool_df = pool_df[["date", "feeder_id", "hour", "resid"]].astype({"resid": "float32"})
+    MODELS.mkdir(parents=True, exist_ok=True)
     pool_df.to_parquet(MODELS / "task_c_resid.parquet", index=False)
     pool = ResidPool(pool_df)
     print(f"error pool: {len(pool_df)} rows, {pool_df['date'].nunique()} days  ({time.time() - t0:.0f}s)", flush=True)
