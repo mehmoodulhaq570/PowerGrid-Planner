@@ -103,9 +103,10 @@ or private board.
 | #1 | 11.56 | 13.30 | 22.62 | 47.48 | First full pipeline |
 | #2 | 11.55 | 13.40 | 22.47 | 47.42 | Task B blend, new trip features, shed spread |
 | #3 | 11.55 | 13.40 | 22.58 | 47.53 | Risk-aware Task C planner |
-| **#4 (final)** | – | – | – | – | Hour-level Task A model |
+| **#4 (final)** | **11.78** | **13.40** | **22.58** | **47.76** | Hour-level Task A model |
 
-Best public points per task at the time of Submission #1: A 12.25, B 13.50, C 23.03.
+Points are out of 15 (A), 15 (B) and 25 (C), 55 in total. Submission #4 was 9th on the public board.
+The best total was 49.21; the best single scores on the first page were A 13.02, B 13.67 and C 23.19.
 The final rank uses the private 10 windows plus the judges' assessment.
 
 **Size and speed:** 4.9 MB of saved models. A full test run from the raw folder to 3 CSVs takes about 60 s on one

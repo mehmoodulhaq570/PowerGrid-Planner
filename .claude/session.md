@@ -132,8 +132,8 @@
 
 ## Left to do
 - Competition over (deadline was 28 Nov). Final = Sub #4.
-- Branch claude/happy-dirac-soqbax holds all work of 28 Dec 2026; not merged into main yet.
-- Fill in the Sub #4 public scores (and final rank) in README when known.
+- Sub #4 public: A 11.78 /15, B 13.40 /15, C 22.58 /25, total 47.76, rank 9 (best total 49.21). Private rank not known yet.
+  C is out of 25, so "30 x saving" in src/local_scoreboard.py is wrong; 25 x share of possible saving is closer.
 - Optional (from the pitch film comparison, in experiments/ only, final models stay as they are):
   1. Task C exact solver (OR-Tools CP-SAT per station-day) inside planner_risk. Best value: adds no model size.
   2. Task B neural-net blend (MLP / FT-Transformer). Small gain, costs size and speed; torch here is CPU only.
