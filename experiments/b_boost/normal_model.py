@@ -40,13 +40,28 @@ def rebuild(m: pd.DataFrame) -> pd.DataFrame:
     return m
 
 
-def _line(v, n):
-    """(value at month 0, change per month), weighted by the number of hours. Flat if under 3 months."""
-    k = n > 100
-    if k.sum() < 3:
-        return np.array([np.average(v[k], weights=n[k]) if k.any() else 0.0, 0.0])
-    b, a = np.polyfit(np.flatnonzero(k) + 0.5, v[k], 1, w=np.sqrt(n[k]))
-    return np.array([a, b])
+def _lines(V, n, cats, noise, sd_slope):
+    """Per feeder (value at month 0, change per month). Months count by their share of measured hours.
+    A feeder with few months gets a slope close to the median slope of its category."""
+    t = np.arange(V.shape[1]) + 0.5
+    w = np.minimum(n / 500, 1) * (n > 100)
+    out, prec = np.zeros((len(V), 2)), np.zeros(len(V))
+    tm = np.zeros(len(V))
+    for i in range(len(V)):
+        if w[i].sum() == 0:
+            continue
+        tm[i] = np.average(t, weights=w[i])
+        out[i, 0] = np.average(V[i], weights=w[i])                       # value at the mean month for now
+        sxx = (w[i] * (t - tm[i]) ** 2).sum()
+        prec[i] = sxx / noise ** 2
+        out[i, 1] = (w[i] * (t - tm[i]) * V[i]).sum() / sxx if sxx > 0 else 0
+    long = (w > 0).sum(1) >= 8
+    for c in np.unique(cats):
+        k = cats == c
+        mid = np.median(out[k & long, 1]) if (k & long).any() else 0.0
+        out[k, 1] = (prec[k] * out[k, 1] + mid / sd_slope ** 2) / (prec[k] + 1 / sd_slope ** 2)
+    out[:, 0] -= out[:, 1] * tm
+    return out.astype(np.float32)
 
 
 def month_time(dates) -> np.ndarray:
@@ -96,8 +111,9 @@ class NormalModel:
             opt.zero_grad()
             j = torch.randint(0, n, (B,))                    # random mini-batch
             use, sun = NormalModel._parts(par, torch, c[j], f[j], h[j], dow[j], hol[j], ram[j], T[j], Hu[j], Cl[j], doy[j])
-            p = par["lvl"][f[j]] + torch.log((use - par["sol"][f[j], mo[j]] * sun).clamp(min=0.02)) + par["mon"][f[j], mo[j]]
-            e = p - y[j]
+            net = (use - par["sol"][f[j], mo[j]] * sun).clamp(min=0.02)
+            p = par["lvl"][f[j]] + torch.log(net) + par["mon"][f[j], mo[j]]
+            e = (p - y[j]) * (net / use).detach().clamp(max=1.2)      # the noise is a share of the use, not of the net load
             loss = (w[j] * torch.where(e.abs() < 0.4, e ** 2, 0.8 * e.abs() - 0.16)).sum() / w[j].sum()
             reg = (1e-6 * sum((par[k] ** 2).sum() for k in ("base_f", "cool_f", "warm_f"))
                    + 1e-6 * (par["dow_c"] ** 2).sum() + 1e-5 * (par["dow_f"] ** 2).sum()
@@ -112,8 +128,8 @@ class NormalModel:
         # solar size and level move slowly: keep a straight line per feeder through the monthly values
         n_fm = np.zeros((F, nM))
         np.add.at(n_fm, (d["feeder"].values, d["month_id"].values), d["w"].values)
-        P["sol_line"] = np.stack([_line(P["sol"][i], n_fm[i]) for i in range(F)]).astype(np.float32)
-        P["lvl_line"] = np.stack([_line(P["mon"][i], n_fm[i]) for i in range(F)]).astype(np.float32)
+        P["sol_line"] = _lines(P["sol"], n_fm, cats, noise=0.03, sd_slope=0.010)
+        P["lvl_line"] = _lines(P["mon"], n_fm, cats, noise=0.012, sd_slope=0.002)
         P["cats"] = np.asarray(cats)
         return NormalModel(P)
 

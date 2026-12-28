@@ -10,6 +10,7 @@ was learned from training days. The target day itself gives only the weather for
 from __future__ import annotations
 
 import sys
+import warnings
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -24,8 +25,9 @@ from normal_model import CATS, NormalModel, month_time, rebuild  # noqa: E402
 HIST = 7
 WV = ["temp_c", "humidity", "cloud_pct", "wind_kmh", "rain_mm"]
 UNLOGGED = (-1.1, -0.40)        # log(reading / usual) in this range with nothing in the logs = off for half an hour
-# how much we trust the long-run line against 7 days of history (standard deviations, chosen on fold A)
+# how far level and solar size may be from the long-run line (standard deviations). Flat optimum: 0.005 to 0.02 changes RMSE by under 0.002
 SD_LEVEL, SD_SOLAR = 0.01, 0.03
+JUMP = 0.15                     # log level change that counts as a rearranged feeder
 
 
 # ----------------------------------------------------------------------------- hour table
@@ -145,20 +147,26 @@ def window_fit(p: Windows, M: NormalModel):
     use, sun = M.parts(np.arange(F)[None, :, None, None], np.arange(24)[None, None, None, :], ax(dow), ax(p.HOL), ax(p.RAM),
                        W[..., 0], W[..., 1], W[..., 2], ax(doy))
     l0, s0 = M.priors(np.arange(F)[None], month_time(p.date)[:, None])
-    L0 = np.exp(l0)
-    # relative error of each hour: y/base = L x use/base - q x sun/base, prior L ~ L0, q ~ s0*L0
+    L0, s0 = np.array(np.broadcast_to(np.exp(l0), (N, F))), np.broadcast_to(s0, (N, F))
+    # a level far from the long-run line = the feeder was rearranged: start from the history level instead
+    with np.errstate(all="ignore"), warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        jump = np.nanmedian((p.H / (L0[..., None, None] * np.maximum(use - s0[..., None, None] * sun, 0.1 * use)[:, :, :7])
+                             ).reshape(N, F, -1), 2)
+    far = np.isfinite(jump) & (np.isfinite(p.H).sum((2, 3)) >= 24) & (np.abs(np.log(jump)) > JUMP)
+    L0 = np.where(far, L0 * jump, L0)
+    sd_l, sd_s = np.where(far, 0.05, SD_LEVEL), np.where(far, 0.3, SD_SOLAR)
+    # error of each hour as a share of the use: (y - L x use + q x sun) / (L0 x use), prior L ~ L0, q ~ s0 x L0
     U, Q = use[:, :, :7], sun[:, :, :7]
-    base = L0[..., None, None] * np.maximum(U - s0[..., None, None] * Q, 0.25 * U)
-    ok = np.isfinite(p.H) & np.isfinite(base)
-    wt = np.where(ok, np.nan_to_num(p.OK, nan=0.0), 0.0)
-    y = np.where(ok, p.H, 0) / np.where(ok, base, 1) 
-    a, b = np.nan_to_num(U / base) * wt ** .5, -np.nan_to_num(Q / base) * wt ** .5
-    # hours are correlated: about 5 hours carry the information of 1
-    k = 1 / (0.06 ** 2 * 5)
-    res = 1 - (np.nan_to_num(U / base) * L0[..., None, None] - np.nan_to_num(Q / base) * (s0 * L0)[..., None, None])
-    z = np.where(ok, np.clip(y - 1 + res, -0.4, 0.4), 0) * wt ** .5          # clip = robust to odd readings
+    l4, s4 = L0[..., None, None], s0[..., None, None]
+    ok = np.isfinite(p.H) & np.isfinite(U)
+    wt = np.where(ok, np.nan_to_num(p.OK, nan=0.0), 0.0) ** 0.5
+    z = np.where(ok, np.clip((np.nan_to_num(p.H) - l4 * (U - s4 * Q)) / (l4 * U), -0.25, 0.25), 0) * wt   # clip = robust
+    a, b = wt / l4, -np.nan_to_num(Q / U) * wt / l4
+    # hours are correlated: about 6 hours carry the information of 1
+    k = 1 / (0.06 ** 2 * 6)
     s = lambda q: q.sum((2, 3))
-    pl, ps = 1 / (SD_LEVEL * L0) ** 2, 1 / (SD_SOLAR * L0) ** 2
+    pl, ps = 1 / (sd_l * L0) ** 2, 1 / (sd_s * L0) ** 2
     A, B, C = k * s(a * a) + pl, k * s(a * b), k * s(b * b) + ps
     g1, g2 = k * s(a * z), k * s(b * z)
     det = A * C - B * B
@@ -166,12 +174,11 @@ def window_fit(p: Windows, M: NormalModel):
     L = L0 + dL
     sol = (s0 * L0 + dq) / L
     norm = L[..., None, None] * np.maximum(use - sol[..., None, None] * sun, 0.1 * use)
-    r = np.where(ok, p.H / norm[:, :, :7] - 1, np.nan)
-    return dict(use=use, sun=sun, norm=norm, L=L, L0=np.broadcast_to(L0, L.shape), sol=sol, s0=np.broadcast_to(s0, L.shape), r=r)
+    r = np.where(ok, (p.H - norm[:, :, :7]) / (L[..., None, None] * U), np.nan)      # history errors, share of the use
+    return dict(use=use, sun=sun, norm=norm, L=L, L0=L0, sol=sol, s0=s0, r=r)
 
 
 def features(p: Windows, M: NormalModel, feeders: pd.DataFrame) -> pd.DataFrame:
-    import warnings
     N, F = p.H.shape[:2]
     Z = window_fit(p, M)
     r, norm = Z["r"], Z["norm"]
