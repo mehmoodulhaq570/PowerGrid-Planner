@@ -270,7 +270,7 @@ forecast). Scenarios for a day use only errors from days more than 7 days away.
 | #1 | 11.56 | 13.30 | 22.62 | 47.48 | First version |
 | #2 | 11.55 | 13.40 | 22.47 | 47.42 | B blend, A trip features, C spread |
 | #3 | 11.55 | 13.40 | 22.58 | 47.53 | Risk-aware C planner |
-| #4 (final) | – | – | – | – | Hour-level A model |
+| #4 (final) | 11.78 | 13.40 | 22.58 | 47.76 | Hour-level A model |
 
 These points were recorded only. No choice was made from them.
 
