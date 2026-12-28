@@ -86,7 +86,7 @@ recorded scoreboard points but never chose anything from them.
 
 | Task | Metric | Baseline | Final model | Backtest (4 cases) |
 |---|---|---|---|---|
-| A | ROC-AUC | 0.685 / 0.700 (trips last 7 days) | **0.772 / 0.808** | 0.776 |
+| A | ROC-AUC | 0.685 / 0.700 (trips last 7 days) | **0.772 / 0.808** | 0.782 |
 | B | RMSE (MW) | 0.725 / 0.968 (same hour last week) | **0.341 / 0.431** | 0.405 (measured hours) |
 | B | R² | – | **0.960 / 0.946** | 0.915 |
 | C | Replay cost | 943,731 (shed nothing) | **259,081** (−73%) | −73% vs shed nothing |
@@ -122,19 +122,19 @@ pip install -r requirements.txt
 python src/predict.py dataset/raw/test outputs
 ```
 
-**App** (Streamlit control room: forecast, trip risk, shedding plan, model performance):
+**App** (Streamlit control room: day plan for all feeders, one station in detail, model checks):
 
 ```bash
 python -m streamlit run frontend/app.py
 ```
 
-Pick the test folder in the sidebar and press **Run models**, or open
+Enter the test folder and press **Run the plan**, or open
 `http://localhost:8501/?run=1` to run on open. The app only uses the saved models in `models/`
 and gives the same 3 CSVs as `predict.py`.
 
-![PowerGrid Planner app: overview tab](docs/images/app_overview.png)
+![Day plan: every feeder and hour on one board](docs/images/app_overview.png)
 
-![PowerGrid Planner app: shedding plan tab](docs/images/app_shedding_plan.png)
+![One station: demand, plan and risk on one hour axis](docs/images/app_shedding_plan.png)
 
 Both screenshots are from a real run on `dataset/raw/test` (Submission #4 models, window 0).
 
@@ -142,7 +142,7 @@ Both screenshots are from a real run on `dataset/raw/test` (Submission #4 models
 
 ```bash
 python tests/check_submission.py
-python -m pytest -q tests/test_replay.py
+python -m pytest -q tests
 ```
 
 ---
@@ -156,7 +156,7 @@ python -m pytest -q tests/test_replay.py
 ├── outputs/          CSVs from the last predict.py run
 ├── submissions/      models/ and outputs/ of each submission (sub1 … sub4)
 ├── dataset/          raw data (read-only), cleaned data, DATA_CLEANING.md
-├── tests/            submission format checks and replay tests
+├── tests/            submission format, replay rules, unusual input folders, app
 ├── backtest/         4 backtest cases, models per period, results/
 ├── results/          model search and tuning logs
 ├── experiments/      ideas that were tried, each with a RESULT.md

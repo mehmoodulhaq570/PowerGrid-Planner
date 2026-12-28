@@ -1,6 +1,8 @@
 # FEEDER-24 app design
 
 The control room tool for Part 3 (MVP) of the PDF. Built with Streamlit.
+**This is the competition-day design. The current app (Dec 2026) is described in `docs/SYSTEM_DESCRIPTION.md`, section 11.**
+
 Visual mockup: `docs/design/app_mockup.html` (chosen design, 5 tabs: Overview, Forecast, Trip risk, Shedding plan, Model performance; light/dark). Sample day data; model numbers are real.
 
 ## What it must do (from the PDF)

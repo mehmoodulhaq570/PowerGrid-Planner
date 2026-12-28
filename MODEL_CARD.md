@@ -31,8 +31,11 @@ Models used are trained without the case's period. All hours are scored (off hou
 
 | | A AUC | A F1 | B RMSE all hours | B RMSE measured | B R² | C cost vs shed-nothing |
 |---|---|---|---|---|---|---|
-| Mean of 4 cases | 0.776 | 0.309 | 0.545 MW | 0.405 MW | 0.915 | −72% |
-| Std | 0.014 | 0.044 | 0.064 | 0.041 | 0.011 | 0.019 |
+| Mean of 4 cases | 0.782 | 0.300 | 0.545 MW | 0.405 MW | 0.915 | −73% |
+| Std | 0.017 | 0.052 | 0.064 | 0.041 | 0.011 | 0.015 |
+
+Measured after the event with the Submission #4 setup (hour-level Task A, risk-aware Task C). The previous
+block model had AUC 0.776 and F1 0.309.
 
 Scores are stable across cases, so the 5 public and 10 hidden windows should score alike.
 The backtest found one bug: a feeder with no usable history got a 0 MW forecast. Fixed with a
