@@ -136,3 +136,35 @@ If time runs short, priority: valid A+B+C → working app → model card → ext
 ## 10. Project layout
 
 The current layout is in the "Folders" table in `README.md`.
+
+## 11. After the competition: beat our own final (28 Dec 2026)
+
+**Goal.** A better result than Submission #4 on every task, and an app an engineer can use without help.
+
+**Product vision, checked against the PDF (Part 3).** The user is a shift engineer who plans tomorrow in
+the evening. They need three answers: where is power short, which feeders go off and when, what could
+still go wrong. The first app put model scores first and gave each answer its own tab. The new app puts
+the day plan first, shows one station on one shared hour axis, and moves model scores to the last tab.
+
+**What "better" means.** The public board is closed, so its best scores (A 12.25, B 13.50, C 23.03) cannot
+be measured again. We compare with Submission #4 on our own two folds first, then once on the 4 backtest
+cases. A change is kept only if it is better on both folds and on the backtest mean.
+
+**Work streams, each in its own git worktree:**
+
+| Tree | Idea | Why it could work |
+|---|---|---|
+| `wt/b-demand` | Rebuild history hours we throw away (pick-up ÷ 1.12 / 1.24 / 1.36, partial hours scaled up), features from the other feeders, more model families, small neural net | The lost hours are mostly peak hours. The top team rebuilt them and reports 0.29 MW |
+| `wt/a-trips` | Blends, noisy weather in training, F1 rule | Small gain at best: near the ceiling (section "Known findings" in CLAUDE.md) |
+| `wt/c-plan` | Error scenarios that match the season and load level, more scenarios, search over the whole day (exact solver or beam) | Errors are drawn from the whole year, but the test is in summer, when errors are larger |
+| main tree | Bug fixes and new app | Works with any models folder |
+
+**Review of this plan:**
+
+| View | Concern | Answer |
+|---|---|---|
+| Power engineer | A plan that looks perfect on the forecast can still overload | App shows the chance of overload per hour from past forecast errors |
+| Design | Many identical cards, no focus | One board of all feeders and hours is the main element, the rest stays quiet |
+| Software | Three trees change the same files | Each tree writes only to `experiments/<name>/`; the merge step alone changes `src/` |
+| Machine learning | Many tries on the same folds overfit them | Both folds must agree, the backtest is used once per final candidate, A and C are scored again with the new B |
+| Rules | `models/` is Submission #4 | It stays. The new version lives in `experiments/` until the user promotes it |

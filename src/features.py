@@ -236,16 +236,19 @@ def features_a(p: Panel, fb: pd.DataFrame) -> pd.DataFrame:
     Predicted demand per block is added later (needs the Task B model)."""
     N, F = p.L.shape[:2]
     b = fb.assign(block=fb["hour"] // 6)
-    agg = b.groupby(["date", "feeder_id", "block"], sort=False).agg(
-        window_id=("window_id", "first"), med7_bmax=("med7", "max"), max7_bmax=("max7", "max"),
+    # window_id is part of every key: two windows may share a target day
+    agg = b.groupby(["window_id", "date", "feeder_id", "block"], sort=False).agg(
+        med7_bmax=("med7", "max"), max7_bmax=("max7", "max"),
         w_temp_bmax=("w_temp_c", "max"), w_wind_bmax=("w_wind_kmh", "max"), w_rain_bsum=("w_rain_mm", "sum"),
         w_hum_bmean=("w_humidity", "mean"), shed_frac_b=("shed_frac_h", "mean"),
     ).reset_index()
+    lead = ["date", "feeder_id", "block", "window_id"]
+    agg = agg[lead + [c for c in agg.columns if c not in lead]]     # keep the column order used in training
     first = b[b["hour"] == 0].drop(columns=["hour", "y"], errors="ignore")
-    keep = ["date", "feeder_id", "level7", "peak7", "level_cap", "trend", "shed_hours7", "off_hours7",
+    keep = ["window_id", "date", "feeder_id", "level7", "peak7", "level_cap", "trend", "shed_hours7", "off_hours7",
             "trips7", "trips1", "volt7", "w_tmax", "w_tmean", "w_tmax_diff", "dow", "month", "holiday",
             "cat", "gs", "critical", "capacity", "age", "loss", "weight"]
-    a = agg.merge(first[keep], on=["date", "feeder_id"], how="left")
+    a = agg.merge(first[keep], on=["window_id", "date", "feeder_id"], how="left")
     a["peak_cap"] = a["max7_bmax"] / a["capacity"]
 
     n_i, f_i, b_i = np.meshgrid(np.arange(N), np.arange(F), np.arange(4), indexing="ij")
@@ -258,7 +261,7 @@ def features_a(p: Panel, fb: pd.DataFrame) -> pd.DataFrame:
     off1 = p.OFF[:, :, -1].sum(2)                 # zero-reading hours yesterday
     vmin = _nan(np.nanmin, p.VOLT.reshape(N, F, -1), 2)
     extra = pd.DataFrame({
-        "date": p.target_date[n_i.ravel()], "feeder_id": fb["feeder_id"].unique()[f_i.ravel()],
+        "window_id": p.window_id[n_i.ravel()], "date": p.target_date[n_i.ravel()], "feeder_id": fb["feeder_id"].unique()[f_i.ravel()],
         "block": b_i.ravel(), "trips7_b": tb7[n_i, f_i, b_i].ravel(),
         "complaints": p.COMP[n_i, f_i].ravel(),
         "trips1_b": p.TRIPC[:, :, -1][n_i, f_i, b_i].ravel(),           # same block yesterday
@@ -270,7 +273,7 @@ def features_a(p: Panel, fb: pd.DataFrame) -> pd.DataFrame:
     })
     if p.YA is not None:
         extra["y"] = p.YA[n_i, f_i, b_i].ravel()
-    return a.merge(extra, on=["date", "feeder_id", "block"], how="left")
+    return a.merge(extra, on=["window_id", "date", "feeder_id", "block"], how="left")
 
 
 # ----------------------------------------------------------------------------- validation folds

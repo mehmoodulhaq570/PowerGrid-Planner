@@ -10,6 +10,8 @@ The greedy planner (src/planner.py) uses one flat safety margin. Here, for each 
 """
 from __future__ import annotations
 
+import zlib
+
 import numpy as np
 import pandas as pd
 
@@ -102,6 +104,14 @@ class ResidPool:
         return np.nan_to_num(sub.values[pick]).reshape(S, len(feeders), 24)
 
 
+def _seed(x) -> int:
+    """Window ids are usually 0, 1, 2, ...; any other label gets a fixed number of its own."""
+    try:
+        return int(x)
+    except (TypeError, ValueError):
+        return zlib.crc32(str(x).encode())
+
+
 def plan_all_risk(df, pool: ResidPool, pred_col="demand_mw", S=40, seed=0, local_search=True, scale=1.0):
     """Same input/output as planner.plan_all, risk-aware."""
     df = df.sort_values(["window_id", "grid_station", "feeder_id", "hour"]).copy()
@@ -112,7 +122,7 @@ def plan_all_risk(df, pool: ResidPool, pred_col="demand_mw", S=40, seed=0, local
         P = g[pred_col].values.reshape(len(fl), 24)
         A = g.groupby("hour")["available_mw"].first().reindex(range(24)).values
         fw = g.groupby("feeder_id", sort=False)[["priority_weight", "critical"]].first().loc[fl]
-        rng = np.random.default_rng([seed, int(wid), int(str(gs).strip("GS") or 0)])
+        rng = np.random.default_rng([seed, _seed(wid), _seed(str(gs).strip("GS") or 0)])
         R = pool.sample(fl, S, rng) * scale
         s, _ = plan_station_risk(P, A, fw["priority_weight"].values.astype(float),
                                  fw["critical"].values.astype(int), R, local_search)
@@ -120,3 +130,38 @@ def plan_all_risk(df, pool: ResidPool, pred_col="demand_mw", S=40, seed=0, local
         pos += len(g)
     df["shed"] = out
     return df
+
+
+def plan_outlook(df, pool: ResidPool, pred_col="demand_mw", S=200, seed=1):
+    """What the finished plan may meet on the real day. It never changes the plan.
+
+    Replays each station-day on S past error days (real size, not scaled). The seed differs from the
+    planner's, so the plan is not judged on the same scenarios that picked it.
+    Returns (hours, days):
+      hours: window x station x hour with p_overload and the 10-90% range of station demand
+      days:  window x station with the mean plan cost and mean number of overload hours
+    """
+    hours, days = [], []
+    df = df.sort_values(["window_id", "grid_station", "feeder_id", "hour"])
+    for (wid, gs), g in df.groupby(["window_id", "grid_station"], sort=False):
+        fl = list(g["feeder_id"].unique())
+        P = g[pred_col].values.reshape(len(fl), 24)
+        shed = g["shed"].values.reshape(len(fl), 24)
+        A = g.groupby("hour")["available_mw"].first().reindex(range(24)).values
+        fw = g.groupby("feeder_id", sort=False)[["priority_weight", "critical"]].first().loc[fl]
+        w, c = fw["priority_weight"].values.astype(float), fw["critical"].values.astype(int)
+        rng = np.random.default_rng([seed, _seed(wid), _seed(str(gs).strip("GS") or 0)])
+        D = np.clip(P[None] + pool.sample(fl, S, rng), 0, None)
+        off = (shed == 1) & (c[:, None] == 0)
+        over = np.zeros((S, 24), bool)
+        k = np.zeros(len(fl))
+        for h in range(24):
+            fac = 1 + PICKUP * np.minimum(k, K_CAP)
+            over[:, h] = (D[:, ~off[:, h], h] @ fac[~off[:, h]]) > A[h] + 1e-9
+            k = np.where(off[:, h], k + 1, 0)
+        lo, hi = np.percentile(D.sum(1), [10, 90], axis=0)
+        hours.append(pd.DataFrame(dict(window_id=wid, grid_station=gs, hour=range(24),
+                                       p_overload=over.mean(0), demand_lo=lo, demand_hi=hi)))
+        days.append(dict(window_id=wid, grid_station=gs, cost_mean=float(replay_batch(D, shed, A, w, c).mean()),
+                         overload_hours=float(over.sum(1).mean())))
+    return pd.concat(hours, ignore_index=True), pd.DataFrame(days)

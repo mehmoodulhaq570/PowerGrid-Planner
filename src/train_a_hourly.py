@@ -44,7 +44,8 @@ def hourly_frame(fb: pd.DataFrame, fa: pd.DataFrame, pred: np.ndarray) -> pd.Dat
     h["block"] = h["hour"] // 6
     h["pred_cap_h"] = h["pred_oof"] / h["capacity"]
     h["pred_rel_h"] = h["pred_oof"] / h["level7"]
-    h["pred_peak_frac"] = h["pred_oof"] / h.groupby(["date", "feeder_id"])["pred_oof"].transform("max")
+    day = [k for k in ["window_id", "date", "feeder_id"] if k in h.columns]
+    h["pred_peak_frac"] = h["pred_oof"] / h.groupby(day)["pred_oof"].transform("max")
     keys = [k for k in ["window_id", "date", "feeder_id", "block"] if k in fa.columns and k in h.columns]
     return h.merge(fa[keys + BLOCK_HIST], on=keys, how="inner")
 
