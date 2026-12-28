@@ -22,7 +22,10 @@ sys.path.insert(0, str(HERE))
 import predict  # noqa: E402
 import ui  # noqa: E402
 
-MODELS = Path(os.environ.get("FEEDER24_MODELS") or ROOT / "models")
+MODEL_SETS = {"Submission #4": ROOT / "models", "Version 5": ROOT / "experiments" / "v5" / "models"}
+if os.environ.get("FEEDER24_MODELS"):
+    MODEL_SETS = {"Custom": Path(os.environ["FEEDER24_MODELS"]), **MODEL_SETS}
+MODEL_SETS = {k: v for k, v in MODEL_SETS.items() if (v / "task_c.json").exists()}
 BLOCKS = ["00 to 06", "06 to 12", "12 to 18", "18 to 24"]
 FOLDS = {"A_JulOct2025": "Jul to Oct 2025", "B_MayJun2026": "May to Jun 2026"}
 # Baseline from src/check_features.py (trips in the last 7 days); the RMSE baseline is in task_b_meta.json.
@@ -61,7 +64,7 @@ def model_info(folder: str):
     fa = (["task_a_hazard.json"] if hazard else [x["file"] for x in a["hourly"]["files"]] if a.get("hourly")
           else a.get("files", ["task_a.txt"]))
     fb = ["normal_model.npz", "correction.npz", "meta.json"] if formula else [m["file"] for m in b.get("members", [dict(file="task_b.txt")])]
-    data = ["feeder_profile.parquet", "task_a_rates.parquet"] + (["task_c_resid.parquet"] if c.get("planner") == "risk" else [])
+    data = ["feeder_profile.parquet", "task_a_rates.parquet"] + (["task_c_resid.parquet"] if c.get("planner") in ("risk", "next") else [])
     size = sum((md / f).stat().st_size for f in fa + fb + data if (md / f).exists()) / 1e6
     if hazard:                                  # how many times more likely a trip becomes
         k = json.loads((md / fa[0]).read_text())["coef"]
@@ -129,6 +132,7 @@ ss.setdefault("dark", False)
 ss.setdefault("res", None)
 ss.setdefault("error", None)
 ss.setdefault("tab", "Day plan")
+ss.setdefault("models", next(iter(MODEL_SETS)))          # the set picked in the form
 ss.setdefault("folder", str(ROOT / "dataset" / "raw" / "test"))
 P = ui.PALETTES["dark" if ss.dark else "light"]
 show(ui.css(P))
@@ -147,8 +151,9 @@ def folder_form(where):
     """Folder path and Run button: on the start page before the first run, later in the header."""
     st.text_input("Folder with the input files", key=f"folder_{where}", value=ss.folder,
                   help="Same files as dataset/raw/test: meter readings, logs, weather, supply and the rows to predict.")
+    pick = st.selectbox("Models", list(MODEL_SETS), index=list(MODEL_SETS).index(ss.models), key=f"models_{where}")
     st.button("Run the plan", type="primary", on_click=start_run, key=f"run_{where}")
-    ss.folder = ss[f"folder_{where}"]
+    ss.folder, ss.models = ss[f"folder_{where}"], pick
     if ss.error:
         show(f'<div class="warn">{ui.esc(ss.error)}</div>')
 
@@ -171,9 +176,10 @@ if ss.pop("run_now", False) or auto:
         ss.error = "The folder cannot be used. " + "; ".join(problems)
     else:
         try:
-            with st.spinner("Cleaning the data, forecasting demand and trips, planning the day. About 20 seconds."):
+            with st.spinner("Cleaning the data, forecasting demand and trips, planning the day. This takes up to a minute."):
                 key = folder_key(ss.folder)
-                ss.res, ss.error = run_cached(ss.folder, str(MODELS), key, key), None
+                ss.res, ss.error = run_cached(ss.folder, str(MODEL_SETS[ss.models]), key, key), None
+                ss.used = ss.models
         except Exception as e:  # shown to the user, the app keeps running
             ss.error = f"The run stopped: {type(e).__name__}: {e}"
     st.rerun()
@@ -205,7 +211,7 @@ with head[3], st.popover("Download", width="stretch"):
 
 w, date, th = ss.window, day_name[ss.window], res["info"]["threshold"]
 S = [station_day(res, w, gs) for gs in stations]
-M = model_info(str(MODELS))
+M = model_info(str(MODEL_SETS[ss.used]))
 for text in res["info"]["warnings"]:
     show(f'<div class="warn">{ui.esc(text)}</div>')
 t_day, t_station, t_model = st.tabs(["Day plan", "One station", "Model checks"], key="tab", on_change="rerun")
@@ -326,7 +332,7 @@ with t_model:
     show(ui.facts([(f"{rm[0]:.2f} and {rm[1]:.2f} MW", f"demand error per feeder-hour, R² {r2[0]:.2f} and {r2[1]:.2f}"),
                    (f"{au[0]:.2f} and {au[1]:.2f}", f"trip ranking (AUC), F1 {f1[0]:.2f} and {f1[1]:.2f}"),
                    *([(f"{(1 - c_final / C['no_shed']) * 100:.0f}% lower", "plan cost than with no shedding")] if c_final else []),
-                   (f"{res['info']['seconds']:.0f} s", f"for {res['info']['windows']} days, with {M['size']:.1f} MB of saved models")]))
+                   (f"{res['info']['seconds']:.0f} s", f"for {res['info']['windows']} days, with {M['size']:.1f} MB of saved models ({ss.used})")]))
     names = list(FOLDS.values())
     c1, c2 = st.columns(2, gap="medium")
     with c1:
@@ -348,6 +354,10 @@ with t_model:
         else:
             show(ui.panel("What drives the trip risk", "Share of the model’s gain, top 8.",
                           ui.to_html(ui.hbars(P, [(FEATURE_NAMES.get(k, k), v) for k, v in M["top_a"]], P["accent"]))))
+    if C.get("steps"):
+        show(ui.panel("How the shedding cost came down",
+                      f"Total cost in thousands on {C['station_days']} past station-days. With no shedding it is {C['no_shed'] / 1000:.0f} thousand.",
+                      ui.to_html(ui.hbars(P, [(n, v / 1000) for n, v in C["steps"]], P["accent"], "{:.0f}", size=(11, 2.4)))))
     if C.get("costs"):
         sp = C.get("spread", 0.0)
         curves = []

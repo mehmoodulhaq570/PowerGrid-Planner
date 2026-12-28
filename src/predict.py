@@ -109,6 +109,9 @@ def load_models(md=None):
     if c.get("planner") == "risk":                       # risk-aware planner needs the error pool
         from planner_risk import ResidPool
         pool = ResidPool(pd.read_parquet(md / "task_c_resid.parquet"))
+    if c.get("planner") == "next":                       # whole-day search on all past error days
+        from planner_next import ErrorPool
+        pool = ErrorPool(pd.read_parquet(md / "task_c_resid.parquet"))
     return dict(**load_b(md), **load_a(md), c=c, c_pool=pool)
 
 
@@ -217,8 +220,11 @@ def run(folder, out_dir=None, log=print, models_dir=None):
                     on="feeder_id", how="left")
     det = det.merge(supply, on=["window_id", "grid_station", "date", "hour"], how="left")
     det["demand_mw"] = det["demand_mw"].fillna(0)
-    margin, spread = M["c"]["margin"], M["c"].get("spread", 0.0)
-    if M.get("c_pool") is not None:
+    margin, spread = M["c"].get("margin", 0.0), M["c"].get("spread", 0.0)
+    if M["c"].get("planner") == "next":
+        from planner_next import plan_all_risk
+        det = plan_all_risk(det, M["c_pool"], scale=M["c"]["resid_scale"])
+    elif M.get("c_pool") is not None:
         from planner_risk import plan_all_risk
         det = plan_all_risk(det, M["c_pool"], S=M["c"].get("scenarios", 40), seed=M["c"].get("seed", 0),
                             local_search=M["c"].get("local_search", False),
@@ -239,7 +245,7 @@ def run(folder, out_dir=None, log=print, models_dir=None):
     hours = days = None
     if M.get("c_pool") is not None:
         from planner_risk import plan_outlook
-        hours, days = plan_outlook(det, M["c_pool"])
+        hours, days = plan_outlook(det, M["c_pool"], scale=M["c"].get("outlook_scale", 1.0))
 
     out = dict(
         sub_a=risk[["row_id", "trip_prob", "trip_flag"]].reset_index(drop=True),

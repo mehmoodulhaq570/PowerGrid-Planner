@@ -123,7 +123,13 @@
   - Their robustness test: 9 planted data traps; ours: 4 backtest cases (UTC, kW, duplicates, noisy weather).
   - Total gap likely < 0.5 pts, inside public-board noise.
 
+- 2026-12-28 New app (day board, one station, model checks), pipeline fixes for unusual folders, tests/ for both.
+- 2026-12-28 Version 5 in experiments/v5/ (trees wt/a-trips, wt/b-demand, wt/c-plan merged): better than Sub #4 on A, B
+  and C. src/predict.py picks the engine from the models folder; models/ is still Sub #4 (CSVs unchanged).
+  Backtest answers for hours without a reading were wrong by 0.81 MW; use experiments/v5/truth.parquet + score_true.py.
+
 ## Left to do
+- User decides: make version 5 the main version (models/, outputs/) or keep it in experiments/.
 - Competition over (deadline was 28 Nov). Final = Sub #4.
 - Commit + push the restructure, README, screenshots and CLAUDE.md (user to approve; nothing committed yet).
 - Fill in the Sub #4 public scores (and final rank) in README when known.

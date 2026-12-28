@@ -8,8 +8,8 @@ What changes against src/planner_risk.py:
      feeders together, with all others fixed can be found exactly by dynamic programming over
      (shed hours in a row, shed hours today). We repeat that over all feeders and pairs until the mean
      cost stops falling. It covers add, remove, shift and swap moves, also over several hours at once.
-  3. An overload is counted softly near the limit (`soft`), so a plan cannot win because a few scenarios
-     fall just under the supply line.
+  3. No safety margin: the reserve follows from the scenarios, hour by hour.
+Tried and off (experiments/c_next/RESULT.md): `soft` (soft count of near-overloads), `tau` (same season first).
 The 6 rules are those of src/replay.py. The only random part (shakes in the search) has a fixed seed:
 same input, same plan.
 """
@@ -21,7 +21,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from planner import plan_station  # noqa: E402
 from planner_risk import ResidPool  # noqa: E402
 
@@ -51,9 +51,11 @@ def _dp(cost, nxt, pen, act):
     choice = np.empty((H, nxt.shape[1]), np.int8)
     cols = np.arange(nxt.shape[1])
     for h in range(H - 1, -1, -1):
-        Q = cost[h][act] + pen + V[nxt]
-        choice[h] = Q.argmin(0)
-        V = Q[choice[h], cols]
+        Q = cost[h].take(act)
+        Q += pen
+        Q += V.take(nxt)
+        choice[h] = i = Q.argmin(0)
+        V = Q[i, cols]
     s, out = 0, np.empty(H, int)
     for h in range(H):
         out[h] = choice[h, s]
@@ -131,6 +133,7 @@ class Station:
                 so = off - np.einsum("fsh,fh->sh", self.Dw[g], shed[g].astype(np.float32))
                 hs = np.where((L + self.X[g, 3].sum(0)).max(0) > self.avail - self.soft)[0]   # other hours cannot overload
                 day = slice(hs[0], hs[-1] + 1) if len(hs) else slice(0, 0)       # nothing to decide outside these hours
+                hs = day                                                         # one range of hours: views, no copies
                 new = np.zeros((len(g), self.H), int)
                 loss = ((self.all - so) * self.q)[:, hs]
                 if len(g) == 1:
@@ -144,7 +147,11 @@ class Station:
                 else:
                     f, e = g
                     c = np.zeros((self.H, 5, 5))
-                    ov = self.over((L[:, hs] + self.X[f][:, :, hs])[:, None] + self.X[e][None][..., hs], hs)   # (5, 5, S, hs)
+                    left = L[:, hs] + self.X[f][:, :, hs]                                  # (5, S, hs)
+                    if self.soft.any():
+                        ov = self.over(left[:, None] + self.X[e][None][..., hs], hs)       # (5, 5, S, hs)
+                    else:                                                                  # same thing, much faster
+                        ov = (left[:, None] > (self.avail[hs] + 1e-6 - self.X[e][..., hs])[None]).astype(np.float32)
                     c[hs] = np.einsum("absh,sh->hab", ov, loss)
                     c[:, 4, :] += self.mean_dw[f][:, None]
                     c[:, :, 4] += self.mean_dw[e][:, None]
@@ -266,9 +273,8 @@ def plan_all_risk(df, pool, pred_col="demand_mw", seed=0, **opts):
     if not isinstance(pool, ErrorPool):
         pool = ErrorPool(pool)
     df = df.sort_values(["window_id", "grid_station", "feeder_id", "hour"]).copy()
-    out = np.zeros(len(df), int)
-    pos = 0
-    for _, g in df.groupby(["window_id", "grid_station"], sort=False):
+
+    def one(g):
         fl = list(g["feeder_id"].unique())
         P = g[pred_col].values.reshape(len(fl), 24).astype(float)
         A = g.groupby("hour")["available_mw"].first().reindex(range(24)).values.astype(float)
@@ -276,7 +282,8 @@ def plan_all_risk(df, pool, pred_col="demand_mw", seed=0, **opts):
         E, q = pool.scenarios(P, fl, g["date"].iloc[0], **o)
         s, _ = plan_station_next(P, A, fw["priority_weight"].values.astype(float),
                                  fw["critical"].values.astype(int), E, q, **o)
-        out[pos:pos + len(g)] = s.ravel()
-        pos += len(g)
-    df["shed"] = out
+        return s.ravel()
+
+    # station-days do not depend on each other, but threads are slower here (memory allocation)
+    df["shed"] = np.concatenate([one(g) for _, g in df.groupby(["window_id", "grid_station"], sort=False)])
     return df

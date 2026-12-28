@@ -1,11 +1,12 @@
-"""Run: python -m pytest experiments/c_next/test_planner_next.py"""
+"""The whole-day planner: its cost is the replay cost, it is repeatable, and it is a drop-in.
+Run: python -m pytest -q tests/test_planner_next.py"""
 import sys
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from planner_next import ErrorPool, Station, plan_all_risk, plan_station_next  # noqa: E402
 from planner_risk import ResidPool, plan_outlook  # noqa: E402
 from replay import replay_station  # noqa: E402

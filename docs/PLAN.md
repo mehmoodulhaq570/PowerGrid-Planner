@@ -159,6 +159,8 @@ cases. A change is kept only if it is better on both folds and on the backtest m
 | `wt/c-plan` | Error scenarios that match the season and load level, more scenarios, search over the whole day (exact solver or beam) | Errors are drawn from the whole year, but the test is in summer, when errors are larger |
 | main tree | Bug fixes and new app | Works with any models folder |
 
+**Result:** all three trees gave a gain and were merged as version 5, see `experiments/v5/RESULT.md`.
+
 **Review of this plan:**
 
 | View | Concern | Answer |

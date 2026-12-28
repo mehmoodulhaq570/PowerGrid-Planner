@@ -59,7 +59,8 @@ def css(p: dict) -> str:
   border-color:var(--accent); color:var(--accent); }}
 .stButton button[kind="primary"] {{ background:var(--accent); border-color:var(--accent); color:{p['on_accent']}; }}
 .stButton button[kind="primary"] p {{ color:{p['on_accent']}; font-weight:600; }}
-.stApp button:focus-visible, .stApp input:focus-visible {{ outline:2px solid var(--accent); outline-offset:2px; }}
+.stApp button:focus-visible, .stTextInput input:focus-visible, [data-baseweb="select"]:focus-within {{
+  outline:2px solid var(--accent); outline-offset:2px; border-radius:4px; }}
 [data-testid="stButtonGroup"] button {{ background:var(--field) !important; color:var(--text) !important;
   border-color:var(--line) !important; }}
 [data-testid="stButtonGroup"] button[kind$="Active"] {{ background:var(--accent) !important;
@@ -303,8 +304,8 @@ def margin_chart(p, curves, final=None):
     return fig
 
 
-def hbars(p, items, color, fmt="{:.1%}"):
-    fig, ax = _fig(p, 5.6, 3.2)
+def hbars(p, items, color, fmt="{:.1%}", size=(5.6, 3.2)):
+    fig, ax = _fig(p, *size)
     names = [n for n, _ in items][::-1]
     vals = [v for _, v in items][::-1]
     ax.barh(names, vals, color=color, height=0.6, zorder=3)

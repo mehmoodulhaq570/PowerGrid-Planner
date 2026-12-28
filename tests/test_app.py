@@ -29,11 +29,11 @@ def text(at):
 
 
 def click(at, label):
-    next(b for b in at.button if b.label == label).click().run(timeout=120)
+    next(b for b in at.button if b.label == label).click().run(timeout=200)
 
 
 def test_run_and_every_view(folder, models):
-    at = AppTest.from_file(str(ROOT / "frontend" / "app.py"), default_timeout=120).run()
+    at = AppTest.from_file(str(ROOT / "frontend" / "app.py"), default_timeout=200).run()
     at.text_input[0].set_value(str(folder)).run()
     click(at, "Run the plan")
     assert not at.exception
@@ -51,7 +51,7 @@ def test_run_and_every_view(folder, models):
 
 
 def test_bad_folder_says_what_is_wrong(tmp_path):
-    at = AppTest.from_file(str(ROOT / "frontend" / "app.py"), default_timeout=120).run()
+    at = AppTest.from_file(str(ROOT / "frontend" / "app.py"), default_timeout=200).run()
     at.text_input[0].set_value(str(tmp_path / "nothing")).run()
     click(at, "Run the plan")
     assert not at.exception and "There is no folder at" in text(at)

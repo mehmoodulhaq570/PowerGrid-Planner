@@ -103,7 +103,21 @@ recorded scoreboard points but never chose anything from them.
 Best public points per task at the time of Submission #1: A 12.25, B 13.50, C 23.03.
 The final rank uses the private 10 windows plus the judges' assessment.
 
-**Size and speed:** 18.9 MB of saved models. A full test run from the raw folder to 3 CSVs takes
+**After the competition: version 5** (`experiments/v5/`, not submitted)
+
+| Task | Check | Submission #4 | Version 5 |
+|---|---|---|---|
+| A | ROC-AUC, two validation periods | 0.772 / 0.808 | **0.779 / 0.821** |
+| B | RMSE (MW), two validation periods | 0.341 / 0.431 | **0.307 / 0.367** |
+| C | Backtest cost, corrected demand | 12,579 | **9,262** |
+| C | Backtest cost, original answers | 14,902 | **14,278** |
+
+A demand formula (daily shape, weather, day type, rooftop solar), a small trip hazard model and a planner that
+searches the whole day. Details and limits: [experiments/v5/RESULT.md](experiments/v5/RESULT.md).
+Pick it in the app under **Models**, or run
+`python src/predict.py dataset/raw/test <out_folder> experiments/v5/models`.
+
+**Size and speed (Submission #4):** 18.9 MB of saved models. A full test run from the raw folder to 3 CSVs takes
 about 24 s on a laptop CPU.
 
 ---

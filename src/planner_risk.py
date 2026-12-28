@@ -132,7 +132,7 @@ def plan_all_risk(df, pool: ResidPool, pred_col="demand_mw", S=40, seed=0, local
     return df
 
 
-def plan_outlook(df, pool: ResidPool, pred_col="demand_mw", S=200, seed=1):
+def plan_outlook(df, pool: ResidPool, pred_col="demand_mw", S=200, seed=1, scale=1.0):
     """What the finished plan may meet on the real day. It never changes the plan.
 
     Replays each station-day on S past error days (real size, not scaled). The seed differs from the
@@ -150,10 +150,13 @@ def plan_outlook(df, pool: ResidPool, pred_col="demand_mw", S=200, seed=1):
         A = g.groupby("hour")["available_mw"].first().reindex(range(24)).values
         fw = g.groupby("feeder_id", sort=False)[["priority_weight", "critical"]].first().loc[fl]
         w, c = fw["priority_weight"].values.astype(float), fw["critical"].values.astype(int)
-        rng = np.random.default_rng([seed, _seed(wid), _seed(str(gs).strip("GS") or 0)])
-        D = np.clip(P[None] + pool.sample(fl, S, rng), 0, None)
+        if hasattr(pool, "scenarios"):                       # planner_next.ErrorPool: errors scaled with the load
+            R = pool.scenarios(P, fl, g["date"].iloc[0], rel="feeder", scale=scale)[0]
+        else:
+            R = pool.sample(fl, S, np.random.default_rng([seed, _seed(wid), _seed(str(gs).strip("GS") or 0)]))
+        D = np.clip(P[None] + R, 0, None)
         off = (shed == 1) & (c[:, None] == 0)
-        over = np.zeros((S, 24), bool)
+        over = np.zeros((len(D), 24), bool)
         k = np.zeros(len(fl))
         for h in range(24):
             fac = 1 + PICKUP * np.minimum(k, K_CAP)

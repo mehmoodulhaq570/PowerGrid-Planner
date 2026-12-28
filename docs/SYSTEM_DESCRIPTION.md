@@ -1,7 +1,7 @@
 # FEEDER-24 — System Description
 
 Technoverse 5.0 ML competition, 28 Nov 2026. Solo entry.
-This file describes the final system (Submission #4): data cleaning, the three task models,
+This file describes the final system (Submission #4; the later version 5 is in `experiments/v5/RESULT.md`): data cleaning, the three task models,
 validation, scores, and the app. More detail: `MODEL_CARD.md`, `dataset/DATA_CLEANING.md`.
 
 ---
@@ -296,7 +296,7 @@ Run: `python -m streamlit run frontend/app.py`. Add `?run=1` to the URL to run o
 The main element is a board of lit windows: one row per feeder, one cell per hour. A lit cell has power,
 a dark cell is switched off by the plan, a half-orange cell is the first hour back (extra load).
 
-**Start page:** folder path and a "Run the plan" button. The folder is checked first, and the message says
+**Start page:** folder path, model set (Submission #4 or version 5) and a "Run the plan" button. The folder is checked first, and the message says
 which file or column is wrong.
 
 **Header:** day, input folder, download of the 3 CSVs (same files as `src/predict.py`), light or dark.
@@ -312,9 +312,9 @@ the top features of the models in use. Numbers come from `models/*.json` and the
 Task A baselines are typed in (from `src/check_features.py`).
 
 **Chance of overload (`planner_risk.plan_outlook`):** replays the finished plan on 200 past error days. It
-does not change the plan. On the July to October backtest cases it predicted 100 overload hours and 103
-happened. On the May to June cases it predicted 58 and 113 happened, so it is too low when the season is new
-to the error pool.
+does not change the plan. With Submission #4 it predicted 158 overload hours on the 4 backtest cases and 216
+happened (original answers); most of the gap is in May and June. Version 5: 69 predicted, 96 happened
+(corrected demand). Read it as a guide to the risky hours, not as an exact number.
 
 **Plots**
 - App charts are drawn with matplotlib in the project style (`src/plot_style.py`: serif font,

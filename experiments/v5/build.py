@@ -4,7 +4,7 @@
     python experiments/v5/build.py heldout      -> experiments/v5/heldout/<period>/ (never saw the backtest period)
     python experiments/v5/build.py backtest     4 cases, same scoring as src/backtest.py -> experiments/v5/backtest.csv
 
-Needs experiments/b_boost/{models,heldout,train_b_oof.parquet} (train_b2.py). models/ (Submission #4) is only read.
+Needs experiments/b_boost/{models,heldout,train_b_oof.parquet} (train_b2.py) and truth.parquet (truth.py). models/ (Submission #4) is only read.
 """
 from __future__ import annotations
 
@@ -19,7 +19,8 @@ import pandas as pd
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-sys.path[:0] = [str(ROOT / "src"), str(ROOT / "experiments" / "a_next"), str(ROOT / "experiments" / "b_boost")]
+sys.path[:0] = [str(ROOT / "src"), str(ROOT / "experiments" / "a_next"), str(ROOT / "experiments" / "b_boost"),
+                str(ROOT / "experiments" / "c_next")]
 import predict  # noqa: E402
 from features import FOLDS  # noqa: E402
 
@@ -39,10 +40,9 @@ def outside(d, period):
 
 
 def error_pool() -> pd.DataFrame:
-    """Out-of-fold forecast errors against the rebuilt demand, one row per feeder-hour with a usable reading."""
-    o = pd.read_parquet(OOF)
-    o["resid"] = (o["y_full"] - o["pred_oof"]).astype("float32")
-    return o.loc[o["resid"].notna(), ["date", "feeder_id", "hour", "resid"]]
+    """Out-of-fold forecast errors against experiments/v5/truth.parquet, with the forecast they belong to."""
+    from cases import pool_v5
+    return pool_v5()
 
 
 def fold_scores() -> dict:

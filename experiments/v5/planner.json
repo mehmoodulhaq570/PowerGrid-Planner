@@ -1,1 +1,25 @@
-{"planner": "risk", "margin": 0.08, "spread": 2.0, "scenarios": 40, "seed": 0, "local_search": false, "resid_scale": 1.3}
+{
+ "planner": "next",
+ "resid_scale": 1.1,
+ "station_days": 920,
+ "no_shed": 910829,
+ "risk_validation": {
+  "cost": 142318,
+  "note": "experiments/c_next/RESULT.md"
+ },
+ "steps": [
+  [
+   "Submission #4",
+   200980
+  ],
+  [
+   "New forecast, old planner",
+   164400
+  ],
+  [
+   "New forecast, new planner",
+   142318
+  ]
+ ],
+ "outlook_scale": 1.1
+}

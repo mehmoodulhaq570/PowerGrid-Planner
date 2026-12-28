@@ -61,7 +61,8 @@ def one(job):
         d = make_case(case, pd.read_parquet(TRUTH), Path(tmp))
         shutil.copy(ROOT / "backtest" / case / "feeders.csv", tmp), shutil.copy(ROOT / "backtest" / case / "calendar.csv", tmp)
         r = predict.run(Path(tmp) / "test", None, log=lambda *a: None, models_dir=md)
-    return dict(version=version, case=case, **score(d, r))
+    o = r["outlook_days"]
+    return dict(version=version, case=case, **score(d, r), expected_cost=o["cost_mean"].sum(), expected_overload_hours=o["overload_hours"].sum())
 
 
 def main(versions=None):
