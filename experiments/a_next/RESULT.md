@@ -1,7 +1,8 @@
 # Task A next: a compact hazard model (28 Dec 2026)
 
 **Result: a small but consistent AUC gain, from a logistic hazard model with about 50 numbers (2 KB, no LightGBM).**
-AUC is better on both folds, on the backtest mean and on two periods no choice used. F1 is higher too, but less surely.
+AUC is better on both folds, on the backtest mean and on two periods no choice used. With a fixed cut-off, F1 is higher on the folds and the backtest
+but not on the extra periods, so an F1 gain is not proven.
 Nothing in `src/`, `models/`, `outputs/` or `backtest/` was changed.
 
 | | Submission #4 | New | Change (95% range, paired bootstrap by date) |
@@ -13,6 +14,7 @@ Nothing in `src/`, `models/`, `outputs/` or `backtest/` was changed.
 | Backtest AUC, mean of 4 cases | 0.7820 | **0.7871** | pooled +0.0050 [-0.0010, +0.0109] |
 | Backtest F1, fixed cut-off | 0.300 | **0.317** | better in 3 of 4 cases |
 | Pooled fold F1 | 0.337 | **0.348** | cut-off 0.175 |
+| F1 on the two extra periods, fixed cut-off | 0.305 / 0.158 | 0.299 / 0.157 | no gain (expected-F1 rule: 0.305 / 0.205) |
 
 Submission #4 is refitted here with the fixed final number of trees (186). With early stopping on the validation
 fold, as in `src/train_a_hourly.py`, it gets 0.7717 / 0.8081. The hazard model has no early stopping.
