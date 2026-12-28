@@ -1,10 +1,10 @@
-"""Task B forecast with the boosted model. No torch, LightGBM or CatBoost needed: numpy and pandas only.
+"""Task B forecast with the formula model. No torch, LightGBM or CatBoost needed: numpy and pandas only.
 
     from predict_b2 import predict_b2
     out = predict_b2(clean.clean_folder(folder, feeders), feeders, calendar, model_dir)
     -> window_id, feeder_id, date, hour, demand_mw
 
-Command line: python experiments/b_boost/predict_b2.py <test_folder> <out.csv> [<model_dir>]
+Command line: python src/predict_b2.py <test_folder> <out.csv> [<model_dir>]
 """
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ import numpy as np
 import pandas as pd
 
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE), str(HERE.parents[1] / "src")]
+sys.path.insert(0, str(HERE))
 import weather_filter as wf  # noqa: E402
 from features_b2 import features, repair, test_windows  # noqa: E402
 from normal_model import NormalModel  # noqa: E402
@@ -86,7 +86,7 @@ def predict_b2(res: dict, feeders: pd.DataFrame, cal: pd.DataFrame, model_dir, c
 def main():
     from clean import clean_folder
     folder, out = Path(sys.argv[1]), sys.argv[2]
-    md = sys.argv[3] if len(sys.argv) > 3 else HERE / "models"
+    md = sys.argv[3] if len(sys.argv) > 3 else HERE.parent / "experiments" / "b_boost" / "models"
     st = lambda n: next(q for q in [folder / n, folder.parent / n] if q.exists())
     feeders, cal = pd.read_csv(st("feeders.csv"), parse_dates=["commissioned"]), pd.read_csv(st("calendar.csv"), parse_dates=["date"])
     res = clean_folder(folder, feeders)

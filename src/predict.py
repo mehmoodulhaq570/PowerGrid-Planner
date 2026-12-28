@@ -1,7 +1,7 @@
 """Full pipeline: test-style folder -> submission_a/b/c.csv (+ a plan cost estimate).
 
 Used by the app (frontend/app.py) and from the command line:
-    python src/predict.py <test_folder> [<out_folder>]
+    python src/predict.py <test_folder> [<out_folder>] [<models_folder>]
 No retraining: it only loads the saved models in models/.
 """
 from __future__ import annotations
@@ -75,6 +75,9 @@ def supply_warnings(det: pd.DataFrame) -> list[str]:
 
 def load_b(md=None):
     md = Path(md) if md else MODELS
+    if (md / "normal_model.npz").exists():               # formula model (experiments/b_boost), numpy only
+        return dict(b=None, b_dir=md, b_meta=json.loads((md / "task_b_meta.json").read_text()),
+                    profile=pd.read_parquet(md / "feeder_profile.parquet"))
     meta = json.loads((md / "task_b_meta.json").read_text())
     members = meta.get("members") or [dict(name="raw", target=meta.get("target", "raw"), file="task_b.txt")]
     prof = pd.read_parquet(md / "feeder_profile.parquet") if (md / "feeder_profile.parquet").exists() else None
@@ -84,6 +87,9 @@ def load_b(md=None):
 
 def load_a(md=None):
     md = Path(md) if md else MODELS
+    if (md / "task_a_hazard.json").exists():             # compact hazard model (experiments/a_next)
+        return dict(a=None, a_meta=json.loads((md / "task_a_meta.json").read_text()),
+                    a_hazard=json.loads((md / "task_a_hazard.json").read_text()))
     meta = json.loads((md / "task_a_meta.json").read_text())
     hourly = meta.get("hourly")
     files = [] if hourly else meta.get("files") or ["task_a.txt"]      # block models only if there is no hourly one
@@ -94,7 +100,7 @@ def load_a(md=None):
 
 def load_models(md=None):
     md = Path(md) if md else MODELS
-    need = ["task_b_meta.json", "task_a_meta.json", "task_a_rates.parquet", "task_c.json"]
+    need = ["task_b_meta.json", "task_a_meta.json", "task_c.json"]
     miss = [n for n in need if not (md / n).exists()]
     if miss:
         raise FileNotFoundError(f"Models not found ({miss}). Run src/train_b.py, src/train_a.py, src/tune_c.py.")
@@ -123,10 +129,35 @@ def predict_b(fb, M):
     no_hist = fb["level7"].isna().values
     prof = M.get("profile")
     if prof is not None and no_hist.any():
-        key = fb[["feeder_id", "hour"]].assign(month=pd.to_datetime(fb["date"]).dt.month)
-        typ = key.merge(prof, on=["feeder_id", "month", "hour"], how="left")["typical"].values
+        typ = typical_demand(fb, prof)
         pred = np.where(no_hist & np.isfinite(typ), typ, pred)
     return np.clip(np.nan_to_num(pred, nan=0.0), 0, None)
+
+
+def typical_demand(fb, prof):
+    """The feeder's usual demand for the month and hour, from training."""
+    key = fb[["feeder_id", "hour"]].assign(month=pd.to_datetime(fb["date"]).dt.month)
+    return key.merge(prof, on=["feeder_id", "month", "hour"], how="left")["typical"].values
+
+
+def predict_b_folder(res, fb, feeders, cal, M):
+    """Task B forecast for a cleaned folder, in the row order of fb, with the model kind found in the models folder."""
+    if not M.get("b_dir"):
+        return predict_b(fb, M)
+    from predict_b2 import predict_b2
+    key = ["window_id", "feeder_id", "date", "hour"]
+    p = fb[key].merge(predict_b2(res, feeders, cal, M["b_dir"]), on=key, how="left")["demand_mw"].values
+    return np.where(np.isfinite(p), p, np.nan_to_num(typical_demand(fb, M["profile"])))     # e.g. no weather given
+
+
+def predict_a_folder(res, fa, fb, pred_b, M):
+    if not M.get("a_hazard"):
+        return predict_a(fa, fb, pred_b, M)
+    import hazard
+    from train_a_hourly import hourly_frame
+    p = hazard.predict(hourly_frame(fb, fa, np.asarray(pred_b)), res["trips"], M["a_hazard"])
+    a = fa.merge(p.rename(columns={"p_haz": "trip_prob"}), on=["window_id", "date", "feeder_id", "block"], how="left")
+    return a, a["trip_prob"].fillna(a["trip_prob"].mean()).values
 
 
 def predict_a(fa, fb, pred_b, M):
@@ -172,9 +203,9 @@ def run(folder, out_dir=None, log=print, models_dir=None):
     fb = features_b(p, feeders, cal)
     fa = features_a(p, fb)
     log("3/5 demand forecast (Task B)")
-    fb["demand_mw"] = predict_b(fb, M)
+    fb["demand_mw"] = predict_b_folder(res, fb, feeders, cal, M)
     log("4/5 trip risk (Task A)")
-    a, prob = predict_a(fa, fb, fb["demand_mw"].values, M)
+    a, prob = predict_a_folder(res, fa, fb, fb["demand_mw"].values, M)
     th = M["a_meta"]["threshold"]
     a["trip_prob"], a["trip_flag"] = prob, (prob >= th).astype(int)
 
@@ -232,11 +263,11 @@ def run(folder, out_dir=None, log=print, models_dir=None):
 
 def main():
     if len(sys.argv) < 2:
-        print("usage: python src/predict.py <test_folder> [<out_folder>]")
+        print("usage: python src/predict.py <test_folder> [<out_folder>] [<models_folder>]")
         sys.exit(1)
     folder = Path(sys.argv[1])
     out_dir = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "outputs"
-    r = run(folder, out_dir)
+    r = run(folder, out_dir, models_dir=sys.argv[3] if len(sys.argv) > 3 else None)
     i = r["info"]
     print("\n===== report")
     print(f"windows {i['windows']}, Task A rows {i['rows_a']}, Task B/C rows {i['rows_b']}")

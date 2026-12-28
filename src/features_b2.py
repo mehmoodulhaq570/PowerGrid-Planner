@@ -18,7 +18,7 @@ import numpy as np
 import pandas as pd
 
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE), str(HERE.parents[1] / "src")]
+sys.path.insert(0, str(HERE))
 from features import _cube  # noqa: E402
 from normal_model import CATS, NormalModel, month_time, rebuild  # noqa: E402
 

@@ -1,0 +1,23 @@
+{
+  "chosen": "hazard",
+  "kind": "hazard",
+  "threshold": 0.17999999999999997,
+  "prior": 0.05,
+  "pooled_f1": 0.3555997020114229,
+  "cv": {
+    "hazard|A_JulOct2025": {
+      "auc": 0.7788983247691401
+    },
+    "hazard|B_MayJun2026": {
+      "auc": 0.8205905953773889
+    }
+  },
+  "metrics_at_threshold": {
+    "A_JulOct2025": {
+      "f1": 0.29517502365184484
+    },
+    "B_MayJun2026": {
+      "f1": 0.42237323575535807
+    }
+  }
+}
