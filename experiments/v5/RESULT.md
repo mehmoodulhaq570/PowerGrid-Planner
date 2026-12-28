@@ -16,7 +16,7 @@ Demand formula (B, `experiments/b_boost`), hazard model (A, `experiments/a_next`
 | C | 920 validation station-days, corrected demand | 200,980 | **142,318** (-29%) |
 | C | Backtest cost, corrected demand | 12,579 | **9,262** (-26%, better in 4 of 4) |
 | C | Backtest cost, original answers | 14,902 | **14,278** (-4%, better in 3 of 4) |
-| | Saved models | 17.8 MB | **3 MB** |
+| | Saved models | 17.8 MB | **4.9 MB** |
 | | Full run, 15 windows, one core | about 20 s | about 60 s |
 
 ## Why there are two backtests for Task C
