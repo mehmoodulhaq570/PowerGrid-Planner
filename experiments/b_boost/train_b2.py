@@ -31,7 +31,7 @@ FOLD_PERIOD = {"A_JulOct2025": "JulOct2025", "B_MayJun2026": "MayJun2026"}
 TREE_FEATURES = ["hour", "cat", "feeder_idx", "base", "use", "sun", "r_near", "r_last", "r_last3", "r_day1", "r_sd", "sol",
                  *[f"w_{v}" for v in ("temp_c", "humidity", "cloud_pct", "wind_kmh", "rain_mm")], "w_tmax",
                  "dow", "doy", "holiday", "ramadan"]
-TREE = dict(iterations=200, learning_rate=0.05, depth=5, l2_leaf_reg=20, thread_count=2, verbose=0, random_seed=0)
+TREE = dict(iterations=200, learning_rate=0.05, depth=5, l2_leaf_reg=20, thread_count=2, verbose=0, random_seed=0, allow_writing_files=False)
 
 
 def data():
