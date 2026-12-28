@@ -9,6 +9,11 @@ from streamlit.testing.v1 import AppTest
 ROOT = Path(__file__).resolve().parents[1]
 
 
+@pytest.fixture(params=["models", "experiments/v5/models"])
+def models(request, monkeypatch):
+    monkeypatch.setenv("FEEDER24_MODELS", str(ROOT / request.param))
+
+
 @pytest.fixture(scope="module")
 def folder(tmp_path_factory):
     out = tmp_path_factory.mktemp("in") / "test"
@@ -27,7 +32,7 @@ def click(at, label):
     next(b for b in at.button if b.label == label).click().run(timeout=120)
 
 
-def test_run_and_every_view(folder):
+def test_run_and_every_view(folder, models):
     at = AppTest.from_file(str(ROOT / "frontend" / "app.py"), default_timeout=120).run()
     at.text_input[0].set_value(str(folder)).run()
     click(at, "Run the plan")

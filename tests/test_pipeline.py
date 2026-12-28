@@ -13,6 +13,15 @@ import predict  # noqa: E402
 
 RAW = ROOT / "dataset" / "raw" / "test"
 FILES = list(predict.REQUIRED)
+MODELS = {"sub4": ROOT / "models", "v5": ROOT / "experiments" / "v5" / "models"}
+
+
+@pytest.fixture(scope="session", params=list(MODELS), autouse=True)
+def models(request):
+    """Every test runs with Submission #4 and with version 5."""
+    predict.MODELS = MODELS[request.param]
+    yield request.param
+    predict.MODELS = MODELS["sub4"]
 
 
 @pytest.fixture(scope="session")
@@ -45,25 +54,31 @@ def check(d, r):
 
 
 @pytest.fixture(scope="session")
-def plain(raw, tmp_path_factory):
+def plain(raw, models, tmp_path_factory):
     d, r = run(raw, tmp_path_factory.mktemp("plain"))
     check(d, r)
     return r
 
 
-def test_two_windows_with_the_same_target_day(raw, tmp_path, plain):
-    def change(d):
+def test_two_windows_with_the_same_target_day(raw, tmp_path):
+    def alone(d):
         for f, x in d.items():
-            one = x[x["window_id"] == 0]
+            d[f] = x[x["window_id"] == 0]
+
+    def twice(d):
+        alone(d)
+        for f, one in d.items():
             two = one.assign(window_id=1)
             if "row_id" in two:
                 two["row_id"] += one["row_id"].max() + 1
             d[f] = pd.concat([one, two])
-    d, r = run(raw, tmp_path, change)
+    (tmp_path / "a").mkdir(), (tmp_path / "b").mkdir()
+    want = run(raw, tmp_path / "a", alone)[1]
+    d, r = run(raw, tmp_path / "b", twice)
     check(d, r)
-    want = plain["risk"].query("window_id == 0")["trip_prob"].values
     for w in (0, 1):                                    # same data, so the same answer as on its own
-        np.testing.assert_allclose(r["risk"].query("window_id == @w")["trip_prob"].values, want, atol=1e-12)
+        for table, col in [("risk", "trip_prob"), ("detail", "demand_mw")]:
+            np.testing.assert_allclose(r[table].query("window_id == @w")[col].values, want[table][col].values, atol=1e-9)
 
 
 @pytest.mark.parametrize("name", ["trip_log.csv", "shedding_log.csv"])
@@ -101,6 +116,19 @@ def test_missing_supply_hours_are_reported(raw, tmp_path, plain):
     d, r = run(raw, tmp_path, change)
     check(d, r)
     assert len(r["info"]["warnings"]) == 1 and "GS1, window 0" in r["info"]["warnings"][0]
+
+
+def test_one_station_folder(raw, tmp_path):
+    """Fewer feeders than in training: only the feeders of GS3."""
+    ids = set(pd.read_csv(RAW.parent / "feeders.csv").query("grid_station == 'GS3'")["feeder_id"])
+
+    def change(d):
+        for f in d:
+            if "feeder_id" in d[f]:
+                d[f] = d[f][d[f]["feeder_id"].isin(ids)]
+    d, r = run(raw, tmp_path, change)
+    check(d, r)
+    assert (r["sub_b"]["demand_mw"] > 0).all()
 
 
 def test_feeder_with_no_meter_rows_still_gets_a_forecast(raw, tmp_path):

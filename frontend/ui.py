@@ -303,13 +303,13 @@ def margin_chart(p, curves, final=None):
     return fig
 
 
-def hbars(p, items, color):
+def hbars(p, items, color, fmt="{:.1%}"):
     fig, ax = _fig(p, 5.6, 3.2)
     names = [n for n, _ in items][::-1]
     vals = [v for _, v in items][::-1]
     ax.barh(names, vals, color=color, height=0.6, zorder=3)
     for i, v in enumerate(vals):
-        ax.text(v + max(vals) * 0.01, i, f"{v * 100:.1f}%", va="center", fontsize=10, color=p["muted"])
+        ax.text(v + max(vals) * 0.01, i, fmt.format(v), va="center", fontsize=10, color=p["muted"])
     ax.set_xlim(0, max(vals) * 1.18)
     style(ax, None, None, None, tick=10)
     _theme(ax, p)

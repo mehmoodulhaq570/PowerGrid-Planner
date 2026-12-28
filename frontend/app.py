@@ -57,16 +57,25 @@ def model_info(folder: str):
     import lightgbm as lgb
     md = Path(folder)
     a, b, c = (json.loads((md / f).read_text()) for f in ["task_a_meta.json", "task_b_meta.json", "task_c.json"])
-    fa = [x["file"] for x in a["hourly"]["files"]] if a.get("hourly") else a.get("files", ["task_a.txt"])
-    fb = [m["file"] for m in b.get("members", [dict(file="task_b.txt")])]
+    formula, hazard = b.get("kind") == "formula", a.get("kind") == "hazard"
+    fa = (["task_a_hazard.json"] if hazard else [x["file"] for x in a["hourly"]["files"]] if a.get("hourly")
+          else a.get("files", ["task_a.txt"]))
+    fb = ["normal_model.npz", "correction.npz", "meta.json"] if formula else [m["file"] for m in b.get("members", [dict(file="task_b.txt")])]
     data = ["feeder_profile.parquet", "task_a_rates.parquet"] + (["task_c_resid.parquet"] if c.get("planner") == "risk" else [])
     size = sum((md / f).stat().st_size for f in fa + fb + data if (md / f).exists()) / 1e6
+    if hazard:                                  # how many times more likely a trip becomes
+        k = json.loads((md / fa[0]).read_text())["coef"]
+        load = sum(v * 5 * (1 - float(n[5:])) for n, v in k.items() if n.startswith("load_"))
+        times = {"Load at 100% of capacity instead of 65%": load, "Wind above 35 km/h": k["storm"],
+                 "Heavy rain, 8 mm in the hour": k["rain"], "Heat above 42 °C": k["heat"], "Trip in the last 48 hours": k["excited"]}
+        top = sorted(((n, float(np.exp(v))) for n, v in times.items()), key=lambda t: -t[1])
+        return dict(a=a, b=b, c=c, size=size, hazard=top)
     gain = 0
     for f in fa:
         m = lgb.Booster(model_file=str(md / f))
         gain = gain + pd.Series(m.feature_importance("gain"), index=m.feature_name())
     top_a = (gain / gain.sum()).sort_values(ascending=False).head(8)
-    return dict(a=a, b=b, c=c, size=size, n_models=len(fa) + len(fb), top_a=list(top_a.items()))
+    return dict(a=a, b=b, c=c, size=size, top_a=list(top_a.items()))
 
 
 def folder_key(folder: str):
@@ -310,27 +319,35 @@ with t_model:
     rb = [M["b"]["baseline_lag7"][fo] for fo in FOLDS]
     au = [acv[f"{M['a']['chosen']}|{fo}"]["auc"] for fo in FOLDS]
     f1 = [M["a"]["metrics_at_threshold"][fo]["f1"] for fo in FOLDS]
-    c_final = C.get("risk_validation", {}).get("cost") if C.get("planner") == "risk" else C["cost"]
+    c_final = C.get("risk_validation", {}).get("cost", C.get("cost"))
     show(ui.lead("How far to trust these numbers",
                  "Tested on two periods the models had not seen: July to October 2025, the same season as the test, "
                  "and May to June 2026."))
     show(ui.facts([(f"{rm[0]:.2f} and {rm[1]:.2f} MW", f"demand error per feeder-hour, R² {r2[0]:.2f} and {r2[1]:.2f}"),
                    (f"{au[0]:.2f} and {au[1]:.2f}", f"trip ranking (AUC), F1 {f1[0]:.2f} and {f1[1]:.2f}"),
-                   (f"{(1 - c_final / C['no_shed']) * 100:.0f}% lower", "plan cost than with no shedding"),
-                   (f"{res['info']['seconds']:.0f} s", f"for {res['info']['windows']} days, {M['n_models']} models, {M['size']:.0f} MB")]))
+                   *([(f"{(1 - c_final / C['no_shed']) * 100:.0f}% lower", "plan cost than with no shedding")] if c_final else []),
+                   (f"{res['info']['seconds']:.0f} s", f"for {res['info']['windows']} days, with {M['size']:.1f} MB of saved models")]))
     names = list(FOLDS.values())
     c1, c2 = st.columns(2, gap="medium")
     with c1:
         show(ui.panel("Demand error, MW", "Lower is better. Baseline: the same hour one week earlier.",
                       ui.to_html(ui.bar_pair(P, names, rb, rm, 1.25, 0.25))))
-        show(ui.panel("What drives the demand forecast", "Share of the model’s gain, top 8.",
-                      ui.to_html(ui.hbars(P, [(FEATURE_NAMES.get(k, k), v) for k, v in list(M["b"]["top_features"].items())[:8]],
-                                          P["accent"]))))
+        if M["b"].get("steps"):
+            show(ui.panel("How the demand error came down", "Mean of both test periods, MW, after each step.",
+                          ui.to_html(ui.hbars(P, [(n, (x + y) / 2) for n, x, y in M["b"]["steps"]], P["accent"], "{:.3f}"))))
+        else:
+            show(ui.panel("What drives the demand forecast", "Share of the model’s gain, top 8.",
+                          ui.to_html(ui.hbars(P, [(FEATURE_NAMES.get(k, k), v) for k, v in list(M["b"]["top_features"].items())[:8]],
+                                              P["accent"]))))
     with c2:
         show(ui.panel("Trip ranking, AUC", "Higher is better, 0.5 is a coin toss. Baseline: trips in the last 7 days.",
                       ui.to_html(ui.bar_pair(P, names, [BASE_AUC[fo] for fo in FOLDS], au, 1.0, 0.25))))
-        show(ui.panel("What drives the trip risk", "Share of the model’s gain, top 8.",
-                      ui.to_html(ui.hbars(P, [(FEATURE_NAMES.get(k, k), v) for k, v in M["top_a"]], P["accent"]))))
+        if M.get("hazard"):
+            show(ui.panel("What makes a trip more likely", "Times more likely in one hour, everything else equal.",
+                          ui.to_html(ui.hbars(P, M["hazard"], P["accent"], "{:.1f}×"))))
+        else:
+            show(ui.panel("What drives the trip risk", "Share of the model’s gain, top 8.",
+                          ui.to_html(ui.hbars(P, [(FEATURE_NAMES.get(k, k), v) for k, v in M["top_a"]], P["accent"]))))
     if C.get("costs"):
         sp = C.get("spread", 0.0)
         curves = []
@@ -341,4 +358,4 @@ with t_model:
         show(ui.panel("Shedding cost by safety margin",
                       f"Total cost on {C['station_days']} past station-days. No shedding costs {C['no_shed'] / 1000:.0f} thousand; "
                       f"the simple planner with a perfect forecast costs {C['oracle'] / 1000:.0f} thousand.",
-                      ui.to_html(ui.margin_chart(P, curves, c_final if C.get("planner") == "risk" else None))))
+                      ui.to_html(ui.margin_chart(P, curves, c_final if C.get("risk_validation") else None))))
