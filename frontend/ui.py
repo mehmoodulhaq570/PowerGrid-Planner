@@ -50,6 +50,7 @@ def css(p: dict) -> str:
 [data-testid="stPopoverBody"] {{ border:1px solid var(--line) !important; }}
 [data-testid="stPopoverBody"] label, [data-testid="stPopoverBody"] label p, [data-testid="stPopoverBody"] svg {{
   color:var(--text) !important; }}
+[data-testid="stTooltipIcon"] svg {{ stroke:var(--muted) !important; }}
 [data-baseweb="popover"] li:hover, [data-baseweb="popover"] li[aria-selected="true"] {{
   background:rgba(var(--bus),.16) !important; }}
 .stButton button, .stDownloadButton button, [data-testid="stPopover"] button {{ background:var(--field);
