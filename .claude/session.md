@@ -132,6 +132,7 @@
   1. Task C exact solver (OR-Tools CP-SAT per station-day) inside planner_risk. Best value: adds no model size.
   2. Task B neural-net blend (MLP / FT-Transformer). Small gain, costs size and speed; torch here is CPU only.
   3. More planted data traps in the backtest (aim for 9 kinds).
+- 2026-12-28: see docs/PLAN.md section 11 (new app, bug fixes, three improvement trees).
 - Decide: commit docs/PITCH_FILM_TRANSCRIPT.md? Keep the 365 MB video out of git (add to .gitignore).
 
 ## Decisions

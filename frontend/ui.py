@@ -1,10 +1,14 @@
-"""Look of the Streamlit app: light/dark palettes, CSS, small HTML blocks and matplotlib charts.
+"""Look of the Streamlit app: light/dark palettes, CSS, HTML boards and matplotlib charts.
 
-Design: docs/design/app_mockup.html. Charts use src/plot_style.py (serif, bold labels, dashed grid).
+Idea: a control-room wall panel (grey-green mosaic tiles) whose main element is a board of lit windows.
+One cell = one feeder for one hour. Lit = supplied, dark = switched off by the plan.
+Charts use src/plot_style.py (serif, bold labels, dashed grid).
 """
 from __future__ import annotations
 
+import base64
 import html
+import io
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -12,139 +16,131 @@ import numpy as np
 from plot_style import style
 
 PALETTES = {
-    "dark": dict(bg="#0b1220", panel="#0f1a2e", card="#13213a", cell="#1b2b47", line="#22324f",
-                 text="#e6edf7", muted="#8b9bb4", accent="#2dd4bf", accent2="#60a5fa", warn="#fbbf24",
-                 bad="#f87171", good="#34d399", risk="248,113,113", base="#475569",
-                 crit="rgba(52,211,153,.18)", on_accent="#0b1220"),
-    "light": dict(bg="#f4f6fa", panel="#ffffff", card="#ffffff", cell="#e8edf4", line="#dfe5ee",
-                  text="#0f172a", muted="#5b6b82", accent="#0d9488", accent2="#2563eb", warn="#d97706",
-                  bad="#dc2626", good="#059669", risk="220,38,38", base="#cbd5e1",
-                  crit="rgba(5,150,105,.14)", on_accent="#ffffff"),
+    "light": dict(bg="#dfe5df", card="#f5f7f3", text="#17231e", muted="#51605a", line="#c5cec5", field="#ffffff",
+                  lit="#f4de9b", unlit="#2a3a35", surge="#dd7f0a", accent="#1f4f86", bus="31,79,134",
+                  bad="#b3261a", risk="191,42,29", good="#2c7a4b", base="#a9b5ab", on_accent="#ffffff"),
+    "dark": dict(bg="#16201d", card="#1e2a26", text="#e9efe9", muted="#a3b1a9", line="#3a4a43", field="#16201d",
+                 lit="#c0a55c", unlit="#0b1110", surge="#ff8a1f", accent="#86b6e6", bus="134,182,230",
+                 bad="#ff8b7d", risk="255,107,92", good="#7fcf9d", base="#5d6f67", on_accent="#10201a"),
 }
-
-
-def css(p: dict) -> str:
-    """Whole-app CSS. Streamlit widgets are restyled so both themes look like the mockup."""
-    return f"""<style>
-:root {{ --bg:{p['bg']}; --panel:{p['panel']}; --card:{p['card']}; --cell:{p['cell']}; --line:{p['line']};
-  --text:{p['text']}; --muted:{p['muted']}; --accent:{p['accent']}; --accent-2:{p['accent2']}; --warn:{p['warn']};
-  --bad:{p['bad']}; --good:{p['good']}; --risk-rgb:{p['risk']}; --crit:{p['crit']}; }}
-.stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {{ background: var(--bg); color: var(--text); }}
-[data-testid="stHeader"] {{ background: transparent; }}
-[data-testid="stToolbar"], [data-testid="stDecoration"] {{ display: none; }}
-.block-container {{ padding-top: 1.6rem; padding-bottom: 3rem; max-width: 1280px; }}
-[data-testid="stSidebar"] > div:first-child {{ background: var(--panel); border-right: 1px solid var(--line); }}
-.stApp p, .stApp li, .stApp label, .stApp span, .stApp div {{ color: inherit; }}
-[data-testid="stSidebar"] * {{ color: var(--text); }}
-[data-testid="stWidgetLabel"] p {{ color: var(--muted) !important; font-size: 13px; }}
-.stTextInput input, [data-baseweb="select"] > div {{ background: var(--bg) !important; color: var(--text) !important;
-  border-color: var(--line) !important; border-radius: 8px !important; }}
-[data-baseweb="popover"] ul, [data-baseweb="popover"] li {{ background: var(--panel) !important; color: var(--text) !important; }}
-.stButton button, .stDownloadButton button {{ background: transparent; color: var(--text); border: 1px solid var(--line);
-  border-radius: 8px; width: 100%; justify-content: space-between; }}
-.stButton button:hover, .stDownloadButton button:hover {{ border-color: var(--accent); color: var(--accent); }}
-.stButton button[kind="primary"] {{ background: var(--accent); color: {p['on_accent']}; border: 0; font-weight: 700;
-  justify-content: center; }}
-.stButton button[kind="primary"] p {{ color: {p['on_accent']} !important; }}
-.stButton button:disabled, .stDownloadButton button:disabled {{ opacity: .45; }}
-.stTabs [data-baseweb="tab-list"] {{ gap: 6px; border-bottom: 1px solid var(--line); }}
-.stTabs [data-baseweb="tab"] {{ background: none; color: var(--muted); padding: 10px 14px; }}
-.stTabs [data-baseweb="tab"][aria-selected="true"] {{ color: var(--text); font-weight: 600; }}
-.stTabs [data-baseweb="tab-highlight"] {{ background: var(--accent); }}
-.stTabs [data-baseweb="tab-border"] {{ display: none; }}
-[data-testid="stButtonGroup"] button, [data-testid="stSegmentedControl"] button {{ background: transparent !important;
-  color: var(--muted) !important; border-color: var(--line) !important; }}
-[data-testid="stButtonGroup"] button[kind$="Active"], [data-testid="stSegmentedControl"] button[kind$="Active"]
-  {{ background: var(--accent) !important; border-color: var(--accent) !important; }}
-[data-testid="stButtonGroup"] button[kind$="Active"] *, [data-testid="stSegmentedControl"] button[kind$="Active"] *
-  {{ color: {p['on_accent']} !important; font-weight: 700; }}
-[data-testid="stStatusWidget"] {{ display: none; }}
-[data-testid="stExpander"] {{ background: var(--card); border-color: var(--line); border-radius: 12px; }}
-
-.hdr {{ display:flex; align-items:center; gap:14px; }}
-.logo {{ width:34px; height:34px; border-radius:9px; background:var(--accent); display:grid; place-items:center;
-  color:{p['on_accent']}; font-weight:800; font-size:18px; }}
-.hdr h1 {{ font-family:"Times New Roman",Times,serif; font-size:24px; margin:0; padding:0; color:var(--text); }}
-.crumbs {{ color:var(--muted); font-size:13px; }}
-.badges {{ display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap; padding-top:6px; }}
-.badge {{ font-size:12px; padding:3px 10px; border-radius:999px; border:1px solid var(--line); color:var(--muted); white-space:nowrap; }}
-.badge.ok {{ color:var(--good); border-color:color-mix(in srgb, var(--good) 40%, transparent); }}
-.side-h {{ font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted) !important; margin:18px 0 4px; font-weight:600; }}
-.status {{ font-size:13px; color:var(--good) !important; display:flex; gap:6px; align-items:center; margin-top:6px; }}
-.dot {{ width:8px; height:8px; border-radius:50%; background:var(--good); box-shadow:0 0 0 3px color-mix(in srgb, var(--good) 25%, transparent); }}
-.steps {{ margin:4px 0 0; padding:0; list-style:none; font-size:12px; color:var(--muted) !important; }}
-.steps li {{ font-size:12px !important; margin:0 !important; color:var(--muted) !important; }}
-.stDownloadButton button p, .stButton button p {{ font-size:13px !important; }}
-.steps li::before {{ content:"\\2713  "; color:var(--good); }}
-
-.kpis {{ display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:12px; margin:6px 0 14px; }}
-.kpi {{ background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 14px; }}
-.kpi .k {{ font-size:12px; color:var(--muted); }}
-.kpi .v {{ font-size:24px; font-weight:700; margin-top:2px; color:var(--text); }}
-.kpi .v small {{ font-size:13px; font-weight:400; color:var(--muted); }}
-.kpi .d {{ font-size:12px; color:var(--muted); }}
-.kpi .d.up {{ color:var(--good); }}
-.card {{ background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 18px; margin-bottom:14px; overflow-x:auto; }}
-.card h2, .h2 {{ font-family:"Times New Roman",Times,serif; font-size:18px; font-weight:bold; margin:0 0 2px; padding:0; color:var(--text); }}
-.cap {{ font-size:12px; color:var(--muted); margin-bottom:10px; }}
-.note {{ font-size:12px; color:var(--muted); margin:2px 0 10px; }}
-.legend {{ display:flex; flex-wrap:wrap; gap:16px; font-size:12px; color:var(--muted); margin-top:8px; }}
-.sw {{ display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:6px; vertical-align:-1px; }}
-table.t {{ border-collapse:collapse; width:100%; font-size:13px; color:var(--text); }}
-table.t th, table.t td {{ padding:7px 10px; border-bottom:1px solid var(--line); text-align:right; font-variant-numeric:tabular-nums; border-left:0; border-right:0; border-top:0; }}
-table.t th:first-child, table.t td:first-child {{ text-align:left; }}
-table.t th {{ color:var(--muted); font-weight:600; font-size:12px; }}
-.pill {{ font-size:11px; padding:1px 7px; border-radius:999px; background:var(--crit); color:var(--good); }}
-table.heat {{ border-collapse:separate; border-spacing:3px; width:100%; font-size:13px; }}
-table.heat td {{ text-align:center; border-radius:6px; padding:6px 8px; color:var(--text); border:0; }}
-table.heat td.flag {{ box-shadow:inset 0 0 0 2px var(--bad); font-weight:700; }}
-table.heat th {{ color:var(--muted); font-weight:600; font-size:12px; border:0; }}
-.scale {{ display:flex; align-items:center; gap:8px; font-size:12px; color:var(--muted); margin-top:10px; }}
-.scale .bar {{ width:180px; height:10px; border-radius:5px; background:linear-gradient(90deg, rgba(var(--risk-rgb),.05), rgba(var(--risk-rgb),.85)); }}
-table.grid {{ border-collapse:separate; border-spacing:2px; font-size:11px; width:100%; table-layout:fixed; min-width:820px; }}
-table.grid th {{ color:var(--muted); font-weight:400; text-align:center; border:0; padding:0; }}
-table.grid td {{ height:22px; border-radius:4px; border:0; padding:0; }}
-table.grid td.name {{ text-align:left; font-size:13px; white-space:nowrap; color:var(--text); width:96px; }}
-table.grid td.on {{ background:var(--cell); }}
-table.grid td.off {{ background:var(--accent); }}
-table.grid td.pick {{ background:var(--cell); box-shadow:inset 0 0 0 2px var(--warn); }}
-table.grid td.crit {{ background:var(--crit); }}
-table.grid td.sum {{ color:var(--muted); text-align:right; padding-right:6px; width:52px; font-size:12px; }}
-table.grid td.short {{ color:#fff; text-align:center; font-size:11px; }}
-.stations {{ display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:12px; }}
-.st {{ background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px 10px; }}
-.st .top {{ display:flex; justify-content:space-between; align-items:center; gap:6px; }}
-.st .name {{ font-family:"Times New Roman",Times,serif; font-size:19px; font-weight:bold; color:var(--text); }}
-.st .meta {{ font-size:12px; color:var(--muted); margin-bottom:6px; }}
-.chip {{ font-size:11px; font-weight:600; padding:2px 9px; border-radius:999px; white-space:nowrap; }}
-.chip.ok {{ color:var(--good); background:color-mix(in srgb, var(--good) 15%, transparent); }}
-.chip.shed {{ color:var(--warn); background:color-mix(in srgb, var(--warn) 15%, transparent); }}
-.chip.bad {{ color:var(--bad); background:color-mix(in srgb, var(--bad) 15%, transparent); }}
-.st .stats {{ display:grid; grid-template-columns:1fr 1fr; gap:6px 12px; margin-top:6px; }}
-.st .stats div {{ font-size:11px; color:var(--muted); }}
-.st .stats b {{ display:block; font-size:16px; color:var(--text); font-variant-numeric:tabular-nums; }}
-.vs {{ display:flex; gap:18px; flex-wrap:wrap; margin-bottom:6px; }}
-.vs div {{ font-size:13px; color:var(--muted); }}
-.vs b {{ display:block; font-size:22px; color:var(--text); }}
-.vs b.up {{ color:var(--good); }}
-.empty {{ text-align:center; padding:60px 20px; color:var(--muted); border:1px dashed var(--line); border-radius:12px; }}
-.empty b {{ color:var(--text); font-size:18px; }}
-@media (max-width: 1100px) {{ .kpis, .stations {{ grid-template-columns:repeat(3, minmax(0,1fr)); }} }}
-@media (max-width: 700px) {{ .kpis, .stations {{ grid-template-columns:repeat(2, minmax(0,1fr)); }} }}
-</style>"""
-
+LABEL, HOURS, TOTAL = 12.0, 81.6, 6.4        # column widths in %, shared by the boards and the station chart
+SERIF = '"Source Serif", "Source Serif Pro", Georgia, "Times New Roman", serif'
 
 esc = html.escape
 
 
-def kpi(k, v, d="", up=False, color=None):
-    c = f' style="color:{color}"' if color else ""
-    return (f'<div class="kpi"><div class="k">{k}</div><div class="v"{c}>{v}</div>'
-            f'<div class="d{" up" if up else ""}">{d}</div></div>')
+def css(p: dict) -> str:
+    """Whole-app CSS. Streamlit widgets are restyled so both themes look the same."""
+    return f"""<style>
+:root {{ --bg:{p['bg']}; --card:{p['card']}; --text:{p['text']}; --muted:{p['muted']}; --line:{p['line']};
+  --field:{p['field']}; --lit:{p['lit']}; --unlit:{p['unlit']}; --surge:{p['surge']}; --accent:{p['accent']};
+  --bus:{p['bus']}; --bad:{p['bad']}; --risk:{p['risk']}; --good:{p['good']}; }}
+.stApp, [data-testid="stAppViewContainer"] {{ background:var(--bg); color:var(--text); }}
+[data-testid="stHeader"], [data-testid="stToolbar"], [data-testid="stDecoration"], [data-testid="stStatusWidget"],
+[data-testid="stSidebar"] {{ display:none; }}
+.block-container {{ padding:1.4rem 2rem 3rem; max-width:1400px; }}
+.stApp p, .stApp li, .stApp label, .stApp span, .stApp div {{ color:inherit; }}
+
+/* widgets */
+.stTextInput input, [data-baseweb="input"], [data-baseweb="select"] > div {{ background:var(--field) !important;
+  color:var(--text) !important; border-color:var(--line) !important; }}
+[data-baseweb="select"] svg {{ fill:var(--text); color:var(--text); }}
+[data-baseweb="popover"] > div, [data-baseweb="popover"] ul, [data-baseweb="popover"] li,
+[data-testid="stPopoverBody"] {{ background:var(--card) !important; color:var(--text) !important; }}
+[data-testid="stPopoverBody"] {{ border:1px solid var(--line) !important; }}
+[data-testid="stPopoverBody"] label, [data-testid="stPopoverBody"] label p, [data-testid="stPopoverBody"] svg {{
+  color:var(--text) !important; }}
+[data-testid="stTooltipIcon"] svg {{ stroke:var(--muted) !important; }}
+[data-baseweb="popover"] li:hover, [data-baseweb="popover"] li[aria-selected="true"] {{
+  background:rgba(var(--bus),.16) !important; }}
+.stButton button, .stDownloadButton button, [data-testid="stPopover"] button {{ background:var(--field);
+  color:var(--text); border:1px solid var(--line); }}
+.stButton button:hover, .stDownloadButton button:hover, [data-testid="stPopover"] button:hover {{
+  border-color:var(--accent); color:var(--accent); }}
+.stButton button[kind="primary"] {{ background:var(--accent); border-color:var(--accent); color:{p['on_accent']}; }}
+.stButton button[kind="primary"] p {{ color:{p['on_accent']}; font-weight:600; }}
+.stApp button:focus-visible, .stApp input:focus-visible {{ outline:2px solid var(--accent); outline-offset:2px; }}
+[data-testid="stButtonGroup"] button {{ background:var(--field) !important; color:var(--text) !important;
+  border-color:var(--line) !important; }}
+[data-testid="stButtonGroup"] button[kind$="Active"] {{ background:var(--accent) !important;
+  border-color:var(--accent) !important; }}
+[data-testid="stButtonGroup"] button[kind$="Active"] * {{ color:{p['on_accent']} !important; font-weight:600; }}
+.stTabs [data-baseweb="tab-list"] {{ gap:1.6rem; border-bottom:1px solid var(--line); }}
+.stTabs [data-baseweb="tab"] {{ background:none; color:var(--muted); padding:.5rem 0; }}
+.stTabs [data-baseweb="tab"] p {{ font-size:1rem; }}
+.stTabs [data-baseweb="tab"][aria-selected="true"] {{ color:var(--text); }}
+.stTabs [data-baseweb="tab"][aria-selected="true"] p {{ font-weight:600; }}
+.stTabs [data-baseweb="tab-highlight"] {{ background:var(--accent); height:3px; }}
+.stTabs [data-baseweb="tab-border"] {{ display:none; }}
+
+/* text */
+.brand {{ font-family:{SERIF}; font-size:1.35rem; font-weight:700; line-height:1.2; }}
+.lead {{ margin:.6rem 0 1rem; max-width:62rem; }}
+.lead h1 {{ font-family:{SERIF}; font-size:2.1rem; font-weight:700; line-height:1.15; margin:0 0 .35rem; padding:0;
+  color:var(--text); text-wrap:balance; }}
+.lead p {{ font-size:1.08rem; line-height:1.5; margin:0; max-width:75ch; }}
+.facts {{ display:flex; flex-wrap:wrap; gap:.5rem 2.6rem; margin:0 0 1.1rem; }}
+.facts div {{ font-size:.92rem; color:var(--muted); }}
+.facts b {{ display:block; font-size:1.3rem; line-height:1.25; color:var(--text); font-variant-numeric:tabular-nums; }}
+.panel {{ background:var(--card); border:1px solid var(--line); border-radius:4px; padding:1rem 1.1rem 1.1rem; margin-bottom:1rem; }}
+.panel h2 {{ font-family:{SERIF}; font-size:1.2rem; font-weight:700; margin:0; padding:0; color:var(--text); }}
+.panel .cap {{ font-size:.9rem; color:var(--muted); margin:.15rem 0 .8rem; max-width:80ch; }}
+.warn {{ border-left:4px solid var(--bad); background:var(--card); padding:.6rem .9rem; margin:0 0 .8rem; }}
+.legend {{ display:flex; flex-wrap:wrap; gap:.4rem 1.3rem; font-size:.88rem; color:var(--muted); margin-top:.8rem; }}
+.sw {{ display:inline-block; width:1.05rem; height:.85rem; margin-right:.4rem; vertical-align:-.1rem; }}
+
+/* boards: 24 equal hour columns on every row, so rows, risk blocks and the chart line up */
+.scroll {{ overflow-x:auto; }}
+.wide {{ min-width:820px; }}
+table.board {{ border-collapse:collapse; table-layout:fixed; width:100%; font-size:.8rem; margin:0;
+  font-variant-numeric:tabular-nums; color:var(--text); }}
+table.board col.l {{ width:{LABEL}%; }} table.board col.h {{ width:{HOURS / 24}%; }} table.board col.t {{ width:{TOTAL}%; }}
+table.board th, table.board td {{ border:1px solid var(--card); padding:0; height:19px; text-align:center; font-weight:400;
+  color:var(--text); line-height:1; }}
+table.board thead th {{ color:var(--muted); border-color:transparent; }}
+table.board th[scope="row"] {{ text-align:left; white-space:nowrap; background:var(--card); position:sticky; left:0; z-index:1;
+  padding-right:.3rem; overflow:hidden; text-overflow:ellipsis; }}
+table.board th small {{ font-size:.74rem; color:var(--muted); }}
+table.board td.t {{ text-align:right; color:var(--muted); }}
+table.board td.on {{ background:var(--lit); }}
+table.board td.off {{ background:var(--unlit); }}
+table.board td.back {{ background:linear-gradient(90deg, var(--surge) 45%, var(--lit) 45%) border-box no-repeat; }}
+table.board tr.station th, table.board tr.station td {{ height:21px; }}
+table.board tr.space td {{ height:9px; }}
+table.board tr.station th b {{ font-family:{SERIF}; font-size:1.05rem; }}
+table.board td.alarm {{ box-shadow:inset 0 -4px 0 var(--bad); }}
+table.board.tall td, table.board.tall tbody th {{ height:27px; }}
+table.board td.flag {{ box-shadow:inset 0 0 0 2px var(--bad); font-weight:700; }}
+table.board tr.gap td, table.board tr.gap th {{ height:34px; vertical-align:bottom; text-align:left; font-weight:600;
+  font-size:.9rem; padding-bottom:5px; overflow:visible; }}
+.stApp .chart img {{ width:100%; max-width:none; margin:0; padding:0; display:block; object-fit:fill !important; }}
+
+table.list {{ border-collapse:collapse; width:100%; font-size:.92rem; color:var(--text); font-variant-numeric:tabular-nums; margin:0 0 1rem; }}
+table.list th, table.list td {{ border:0; border-bottom:1px solid var(--line); padding:.38rem .5rem .38rem 0; text-align:right; }}
+table.list th {{ color:var(--muted); font-weight:400; font-size:.86rem; }}
+table.list th.x, table.list td.x {{ text-align:left; }}
+table.list b.hot {{ color:var(--bad); }}
+.start {{ padding:3.5rem 0 .5rem; max-width:44rem; }}
+.start h1 {{ font-family:{SERIF}; font-size:2.6rem; line-height:1.1; margin:0 0 .8rem; padding:0; color:var(--text); text-wrap:balance; }}
+.start p {{ font-size:1.1rem; line-height:1.55; }}
+@media (max-width:700px) {{ .block-container {{ padding:1rem .9rem 2rem; }} .lead h1 {{ font-size:1.6rem; }}
+  .start {{ padding-top:1.5rem; }} .start h1 {{ font-size:1.9rem; }} .panel {{ padding:.8rem; }}
+  .stTabs [data-baseweb="tab-list"] {{ gap:1.1rem; }} }}
+</style>"""
 
 
-def kpis(items):
-    return '<div class="kpis">' + "".join(items) + "</div>"
+# ---------------------------------------------------------------- small HTML pieces
+def lead(title, text):
+    return f'<div class="lead"><h1>{title}</h1><p>{text}</p></div>'
+
+
+def facts(items):
+    """Plain figures in a row: (value, what it is)."""
+    return '<div class="facts">' + "".join(f"<div><b>{v}</b>{k}</div>" for v, k in items) + "</div>"
+
+
+def panel(title, cap, body):
+    return f'<div class="panel"><h2>{title}</h2><div class="cap">{cap}</div>{body}</div>'
 
 
 def legend(items):
@@ -152,44 +148,90 @@ def legend(items):
         f'<span><span class="sw" style="{s}"></span>{n}</span>' for n, s in items) + "</div>"
 
 
-def sparkline(total, avail, short):
-    W, H = 260, 64
-    mx = max(max(total), max(avail)) * 1.08 or 1
-    X = lambda h: 4 + h * (W - 8) / 23
-    Y = lambda v: H - 4 - v / mx * (H - 8)
-    pts = lambda a: " ".join(f"{X(h):.1f},{Y(v):.1f}" for h, v in enumerate(a))
-    r = "".join(f'<rect x="{X(h) - 5:.1f}" y="2" width="10" height="{H - 4}" rx="2" style="fill:var(--bad);opacity:.18"/>'
-                for h in range(24) if short[h] > 0)
-    return (f'<svg viewBox="0 0 {W} {H}" width="100%" height="64" preserveAspectRatio="none">{r}'
-            f'<polyline fill="none" style="stroke:var(--warn)" stroke-width="1.6" stroke-dasharray="4 3" points="{pts(avail)}"/>'
-            f'<polyline fill="none" style="stroke:var(--accent)" stroke-width="2.2" points="{pts(total)}"/></svg>')
+BOARD_LEGEND = [("Supplied", "background:var(--lit)"), ("Switched off", "background:var(--unlit)"),
+                ("First hour back, draws extra", "background:linear-gradient(90deg,var(--surge) 45%,var(--lit) 45%)")]
+
+
+def table(head, rows, left=1):
+    """head: column names, rows: lists of ready HTML. The first `left` columns are left aligned."""
+    c = lambda i: ' class="x"' if i < left else ""
+    return ('<table class="list"><tr>' + "".join(f"<th{c(i)}>{h}</th>" for i, h in enumerate(head)) + "</tr>"
+            + "".join("<tr>" + "".join(f"<td{c(i)}>{v}</td>" for i, v in enumerate(r)) + "</tr>" for r in rows) + "</table>")
+
+
+# ---------------------------------------------------------------- boards
+_COLS = '<colgroup><col class="l">' + '<col class="h">' * 24 + '<col class="t"></colgroup>'
+
+
+def hour_head(total=""):
+    return ('<thead><tr><th scope="col" style="text-align:left">Hour</th>'
+            + "".join(f'<th scope="col">{h:02d}</th>' for h in range(24)) + f'<th scope="col" style="text-align:right">{total}</th></tr></thead>')
+
+
+def board(rows, total="", tall=False):
+    return f'<table class="board{" tall" if tall else ""}">{_COLS}{hour_head(total)}<tbody>{rows}</tbody></table>'
+
+
+def feeder_row(fid, note, shed, demand, total):
+    """One feeder: lit, dark or just back, with MW on hover and the off hours spelled out for screen readers."""
+    off = [h for h in range(24) if shed[h]]
+    label = f"{fid}, off at " + ", ".join(f"{h:02d}" for h in off) if off else f"{fid}, supplied all day"
+    cells = ""
+    for h in range(24):
+        cls, what = ("off", "switched off") if shed[h] else ("back", "first hour back") if h and shed[h - 1] else ("on", "supplied")
+        cells += f'<td class="{cls}" title="{fid}, {h:02d}:00, {what}, demand {demand[h]:.1f} MW"></td>'
+    return f'<tr aria-label="{label}"><th scope="row">{fid} <small>{note}</small></th>{cells}<td class="t">{total}</td></tr>'
+
+
+def station_row(gs, short, p_over, alarm):
+    cells = ""
+    for h in range(24):
+        s, q = short[h], None if p_over is None else p_over[h]
+        tip = f"{gs}, {h:02d}:00, " + (f"{s:.1f} MW short before the plan" if s > 0 else "enough power")
+        tip += "" if q is None else f", {q * 100:.0f}% chance of overload after the plan"
+        bg = f"background:rgba(var(--bus),{0.10 + 0.32 * min(s / 12, 1):.2f})" if s > 0 else ""
+        cells += (f'<td class="{"alarm" if q is not None and q >= alarm else ""}" style="{bg}" title="{tip}">'
+                  f'{f"{s:.0f}" if s >= 0.5 else ""}</td>')
+    return f'<tr class="space"><td colspan="26"></td></tr><tr class="station"><th scope="row"><b>{gs}</b> <small>MW short</small></th>{cells}<td class="t"></td></tr>'
+
+
+def heading_row(text):
+    return f'<tr class="gap"><th scope="row" colspan="26" style="position:static">{text}</th></tr>'
+
+
+def chance_row(p_over, alarm):
+    cells = ""
+    for h, q in enumerate(p_over):
+        cells += (f'<td class="{"flag" if q >= alarm else ""}" style="background:rgba(var(--risk),{min(q / 0.5, 1) * 0.5:.2f})"'
+                  f' title="{h:02d}:00, {q * 100:.0f}% chance">{f"{q * 100:.0f}" if q >= 0.01 else ""}</td>')
+    return f'<tr><th scope="row">Chance, %</th>{cells}<td class="t"></td></tr>'
+
+
+def risk_row(fid, probs, th):
+    cells = "".join(
+        f'<td colspan="6" class="{"flag" if q >= th else ""}" style="background:rgba(var(--risk),{min(q / 0.5, 1) * 0.5:.2f})">'
+        f"{q * 100:.0f}%</td>" for q in probs)
+    return f'<tr><th scope="row">{fid}</th>{cells}<td class="t"></td></tr>'
 
 
 # ---------------------------------------------------------------- charts (matplotlib + plot_style)
-def to_html(fig, p):
-    """PNG embedded in the page (no media files, so charts never go missing after a rerun)."""
-    import base64
-    import io
+def to_html(fig, exact=False):
+    """SVG inside the page: sharp at any size, no media files. exact=True keeps the axes where they were
+    placed (no tight crop), so the chart lines up with a board."""
     buf = io.BytesIO()
-    fig.savefig(buf, format="png", dpi=110, facecolor=p["card"])
+    with plt.rc_context({"savefig.bbox": None if exact else "tight"}):
+        fig.savefig(buf, format="svg", transparent=True)
     plt.close(fig)
     b64 = base64.b64encode(buf.getvalue()).decode()
-    return f'<img src="data:image/png;base64,{b64}" style="width:100%;display:block"/>'
-
-
-def card(title, cap, body):
-    """Card as in docs/design/app_mockup.html: title, caption, then chart/table/legend inside one box."""
-    return f'<div class="card"><h2>{title}</h2><div class="cap">{cap}</div>{body}</div>'
+    return f'<div class="chart"><img alt="" src="data:image/svg+xml;base64,{b64}"/></div>'
 
 
 def _fig(p, w=11, h=3.6):
-    fig, ax = plt.subplots(figsize=(w, h), dpi=110)
-    fig.patch.set_facecolor(p["card"])
-    ax.set_facecolor(p["card"])
-    return fig, ax
+    return plt.subplots(figsize=(w, h))
 
 
 def _theme(ax, p):
+    ax.set_facecolor("none")
     ax.title.set_color(p["text"])
     ax.xaxis.label.set_color(p["text"])
     ax.yaxis.label.set_color(p["text"])
@@ -200,33 +242,23 @@ def _theme(ax, p):
     ax.spines[["top", "right"]].set_visible(False)
 
 
-def _step(ax, y, **kw):
-    """Hourly value drawn as a step across the hour."""
-    x = np.r_[np.arange(24) - 0.5, 23.5]
-    ax.stairs(y, x, baseline=None, **kw)
-
-
-def station_chart(p, forecast, avail, after=None, band=None):
-    fig, ax = _fig(p)
+def station_chart(p, demand, avail, after, lo=None, hi=None):
+    """Demand, supply and load after the plan. Hour columns match the board below it."""
+    fig = plt.figure(figsize=(11.5, 3.5))
+    ax = fig.add_axes([LABEL / 100, 0.04, HOURS / 100, 0.93])
     h = np.arange(24)
-    ymax = max(forecast.max() + (band or 0), avail.max()) * 1.15
-    if band:
-        ax.fill_between(h, forecast - band, forecast + band, color=p["accent"], alpha=0.18, lw=0)
-    if after is None:
-        ax.plot(h, forecast, color=p["accent"], lw=2.4, marker="o", ms=3)
-    else:
-        ax.plot(h, forecast, color=p["muted"], lw=1.6, ls="--")
-        ax.plot(h, after, color=p["accent"], lw=2.4, marker="o", ms=3)
-    _step(ax, avail, color=p["warn"], lw=2, ls="--")
-    load = forecast if after is None else after
-    for i in np.where(load > avail + 1e-9)[0]:
-        ax.add_patch(plt.Rectangle((i - 0.42, 0), 0.84, ymax * 0.018, color=p["bad"], lw=0))
-    ax.set_xlim(-0.6, 23.6)
+    ymax = np.nanmax([demand.max() if hi is None else hi.max(), np.nanmax(avail)]) * 1.08
+    if lo is not None:
+        ax.fill_between(h, lo, hi, color=p["accent"], alpha=0.16, lw=0)
+    ax.plot(h, demand, color=p["accent"], lw=1.6, ls="--")
+    ax.plot(h, after, color=p["accent"], lw=2.8, marker="o", ms=4)
+    ax.stairs(avail, np.arange(25) - 0.5, baseline=None, color=p["surge"], lw=2.4)
+    ax.set_xlim(-0.5, 23.5)
     ax.set_ylim(0, ymax)
-    ax.set_xticks(range(0, 24, 3))
-    style(ax, None, "Hour", "MW", tick=11)
+    ax.set_xticks(range(24), [""] * 24)
+    style(ax, None, None, "MW", tick=11)
     _theme(ax, p)
-    fig.tight_layout()
+    ax.tick_params(axis="x", length=0)
     return fig
 
 
@@ -234,7 +266,7 @@ def bar_pair(p, groups, base, model, ymax, step, dp=2):
     fig, ax = _fig(p, 5.6, 3.3)
     x = np.arange(len(groups))
     w = 0.34
-    for dx, vals, col, name in [(-w / 2 - 0.02, base, p["base"] if "base" in p else "#64748b", "Baseline"),
+    for dx, vals, col, name in [(-w / 2 - 0.02, base, p["base"], "Baseline"),
                                 (w / 2 + 0.02, model, p["accent"], "Model")]:
         b = ax.bar(x + dx, vals, w, color=col, label=name, zorder=3)
         for r, v in zip(b, vals):
@@ -255,30 +287,29 @@ def bar_pair(p, groups, base, model, ymax, step, dp=2):
     return fig
 
 
-def margin_chart(p, curves, chosen, chosen_cost):
+def margin_chart(p, curves, final=None):
+    """Cost of the simple planner at each fixed margin, and of the planner in use (final) as a line."""
     fig, ax = _fig(p, 11, 3.4)
-    cols = [p["accent"], p["muted"]]
-    for (name, xs, ys), c in zip(curves, cols):
-        ax.plot(xs, np.array(ys) / 1000, color=c, lw=2.2, marker="o", ms=5, label=name)
-    ax.axvline(chosen, color=p["warn"], ls="--", lw=1.4)
-    ax.text(chosen + 0.002, ax.get_ylim()[1] * 0.98, f"chosen {chosen:.2f} → {chosen_cost / 1000:.0f}k",
-            color=p["warn"], fontweight="bold", fontsize=11, va="top")
-    style(ax, None, "Safety margin", "Replay cost (k)", tick=11)
+    for (name, xs, ys), c, ls in zip(curves, [p["accent"], p["muted"]], ["-", "--"]):
+        ax.plot(xs, np.array(ys) / 1000, color=c, lw=2.2, ls=ls, marker="o", ms=5, label=name)
+    if final:
+        ax.axhline(final / 1000, color=p["surge"], lw=2.6, label="Planner in use, no fixed margin")
+    style(ax, None, "Fixed safety margin", "Cost (thousand)", tick=11)
     _theme(ax, p)
-    lg = ax.legend(frameon=False, fontsize=10, loc="upper right")
+    lg = ax.legend(frameon=False, fontsize=11, loc="upper center")
     for t in lg.get_texts():
-        t.set_color(p["muted"])
+        t.set_color(p["text"])
     fig.tight_layout()
     return fig
 
 
-def hbars(p, items, color):
+def hbars(p, items, color, fmt="{:.1%}"):
     fig, ax = _fig(p, 5.6, 3.2)
     names = [n for n, _ in items][::-1]
     vals = [v for _, v in items][::-1]
     ax.barh(names, vals, color=color, height=0.6, zorder=3)
     for i, v in enumerate(vals):
-        ax.text(v + max(vals) * 0.01, i, f"{v * 100:.1f}%", va="center", fontsize=10, color=p["muted"])
+        ax.text(v + max(vals) * 0.01, i, fmt.format(v), va="center", fontsize=10, color=p["muted"])
     ax.set_xlim(0, max(vals) * 1.18)
     style(ax, None, None, None, tick=10)
     _theme(ax, p)

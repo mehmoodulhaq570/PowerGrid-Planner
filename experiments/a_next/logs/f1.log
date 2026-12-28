@@ -1,0 +1,32 @@
+A p_haz: AUC 0.7771 vs 0.7715  change +0.0056 [+0.0012, +0.0104]  P(>0) 0.992
+A mix: AUC 0.7770 vs 0.7715  change +0.0055 [+0.0024, +0.0089]  P(>0) 0.999
+calibration p  0.009  0.013  0.017  0.020  0.025  0.033  0.044  0.062  0.097  0.234
+y  0.007  0.010  0.018  0.024  0.035  0.041  0.039  0.059  0.095  0.229
+B p_haz: AUC 0.8149 vs 0.8078  change +0.0071 [+0.0022, +0.0117]  P(>0) 0.999
+B mix: AUC 0.8149 vs 0.8078  change +0.0071 [+0.0036, +0.0104]  P(>0) 1.000
+calibration p  0.009  0.014  0.020  0.027  0.034  0.044  0.063  0.090  0.146  0.361
+y  0.013  0.012  0.024  0.023  0.039  0.050  0.059  0.089  0.154  0.384
+base | best possible per fold 0.394 0.296 | pooled (np.float64(0.135), 0.337)
+  best cut-off on the other fold     A->B 0.375 (cut 0.110)   B->A 0.288 (cut 0.145)   mean 0.331
+  smoothed curve on the other fold   A->B 0.381 (cut 0.120)   B->A 0.285 (cut 0.140)   mean 0.333
+  same share flagged                 A->B 0.385 (cut 0.155)   B->A 0.289 (cut 0.097)   mean 0.337
+  half the best F1 of the other fold A->B 0.390 (cut 0.148)   B->A 0.260 (cut 0.197)   mean 0.325
+  expected F1, all rows, no labels   A->B 0.382 (cut 0.179)   B->A 0.285 (cut 0.140)   mean 0.334
+  expected F1 per day                on B 0.372   on A 0.275
+  F1 by cut-off   {0.12: (0.293, 0.381), 0.13: (0.292, 0.389), 0.14: (0.285, 0.39), 0.15: (0.281, 0.392), 0.16: (0.275, 0.384), 0.17: (0.271, 0.385), 0.18: (0.275, 0.382), 0.2: (0.26, 0.382)}
+p_haz | best possible per fold 0.419 0.295 | pooled (np.float64(0.175), 0.348)
+  best cut-off on the other fold     A->B 0.401 (cut 0.150)   B->A 0.279 (cut 0.190)   mean 0.340
+  smoothed curve on the other fold   A->B 0.412 (cut 0.160)   B->A 0.279 (cut 0.185)   mean 0.345
+  same share flagged                 A->B 0.410 (cut 0.216)   B->A 0.296 (cut 0.140)   mean 0.353
+  half the best F1 of the other fold A->B 0.400 (cut 0.147)   B->A 0.274 (cut 0.209)   mean 0.337
+  expected F1, all rows, no labels   A->B 0.419 (cut 0.200)   B->A 0.293 (cut 0.152)   mean 0.356
+  expected F1 per day                on B 0.402   on A 0.273
+  F1 by cut-off   {0.12: (0.293, 0.383), 0.13: (0.293, 0.39), 0.14: (0.292, 0.39), 0.15: (0.295, 0.401), 0.16: (0.294, 0.412), 0.17: (0.293, 0.415), 0.18: (0.285, 0.417), 0.2: (0.276, 0.417)}
+mix | best possible per fold 0.417 0.299 | pooled (np.float64(0.16), 0.349)
+  best cut-off on the other fold     A->B 0.390 (cut 0.130)   B->A 0.289 (cut 0.170)   mean 0.340
+  smoothed curve on the other fold   A->B 0.397 (cut 0.145)   B->A 0.286 (cut 0.185)   mean 0.341
+  same share flagged                 A->B 0.417 (cut 0.174)   B->A 0.294 (cut 0.121)   mean 0.355
+  half the best F1 of the other fold A->B 0.403 (cut 0.149)   B->A 0.263 (cut 0.209)   mean 0.333
+  expected F1, all rows, no labels   A->B 0.411 (cut 0.193)   B->A 0.293 (cut 0.148)   mean 0.352
+  expected F1 per day                on B 0.395   on A 0.277
+  F1 by cut-off   {0.12: (0.295, 0.383), 0.13: (0.299, 0.39), 0.14: (0.289, 0.393), 0.15: (0.293, 0.404), 0.16: (0.296, 0.412), 0.17: (0.289, 0.417), 0.18: (0.283, 0.417), 0.2: (0.273, 0.412)}
