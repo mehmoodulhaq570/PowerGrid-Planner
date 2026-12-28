@@ -1,0 +1,14 @@
+A hazard +pickup 0.7771 base 0.7715
+A a: +48h flag                 0.7716  mixed 50/50 with hazard 0.7762  (43s)
+A b: hazard + 50 small trees   0.7769  mixed 50/50 with hazard 0.7772  (54s)
+A b: hazard + 150 small trees  0.7765  mixed 50/50 with hazard 0.7769  (74s)
+A c: monotone +48h flag        0.7717  mixed 50/50 with hazard 0.7762  (104s)
+A d: extra trees +48h flag     0.7712  mixed 50/50 with hazard 0.7759  (151s)
+A e: monotone, noisy weather   0.7720  mixed 50/50 with hazard 0.7764  (189s)
+B hazard +pickup 0.815 base 0.8078
+B a: +48h flag                 0.8094  mixed 50/50 with hazard 0.8143  (226s)
+B b: hazard + 50 small trees   0.8137  mixed 50/50 with hazard 0.8146  (236s)
+B b: hazard + 150 small trees  0.8132  mixed 50/50 with hazard 0.8145  (258s)
+B c: monotone +48h flag        0.8094  mixed 50/50 with hazard 0.8144  (292s)
+B d: extra trees +48h flag     0.8110  mixed 50/50 with hazard 0.8151  (339s)
+B e: monotone, noisy weather   0.8090  mixed 50/50 with hazard 0.8143  (368s)

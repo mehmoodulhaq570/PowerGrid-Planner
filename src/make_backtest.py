@@ -60,13 +60,13 @@ def supply_ratios():
     """avail / forecast station demand on the real test (our current forecast), per station profile."""
     if "ratios" in _cache:
         return _cache["ratios"]
-    from features import features_b, test_panel
+    from features import SUB4, features_b, test_panel
     from predict import load_b, predict_b
     feeders = pd.read_parquet(PROC / "feeders.parquet")
     cal = pd.read_parquet(PROC / "calendar.parquet")
     res = {k: pd.read_parquet(PROC / "test" / f"{k}.parquet") for k in ["meter", "weather", "trips", "task_a", "task_b"]}
     fb = features_b(test_panel(res, feeders), feeders, cal)
-    fb["pred"] = predict_b(fb, load_b())
+    fb["pred"] = predict_b(fb, load_b(SUB4))
     st = fb.merge(feeders[["feeder_id", "grid_station"]], on="feeder_id").groupby(
         ["window_id", "grid_station", "hour"])["pred"].sum().reset_index()
     st = st.merge(_raw()["supply_test"], on=["window_id", "grid_station", "hour"])

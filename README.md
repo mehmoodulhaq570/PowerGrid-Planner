@@ -3,6 +3,9 @@
 Day-ahead demand forecast, trip risk and load-shedding plan for a power distribution network.
 Solo entry for the FEEDER-24 challenge, Technoverse 5.0 Machine Learning track (ACM CUI), 28 November 2026.
 
+The main version is **version 5**, improved after the competition and never submitted. The version that was
+submitted and ranked is **Submission #4**, kept in `submissions/sub4/`.
+
 **Contents:** [Problem](#1-problem) · [Our approach](#2-our-approach) · [Results](#3-results) ·
 [Quick start](#4-quick-start) · [Repository layout](#5-repository-layout) · [Retrain](#6-retrain) ·
 [Documentation](#7-documentation)
@@ -58,20 +61,17 @@ in the data (× 1.118 / 1.234 / 1.365) matches the replay rule. See
 1 target day, as a sliding window over the training period. The same feature code builds train
 and test.
 
-**Task B: demand.** An average of two LightGBM models: one predicts MW directly, the other predicts
-demand relative to the feeder's 7-day level. Features: same-hour history, lags, trend, weather
-forecast, calendar and feeder data.
+**Task B: demand.** A formula per feeder: daily shape, cooling and humidity, day type, holidays and rooftop solar
+that grows over time. The last 7 days set today's level. Hours just after an outage are corrected for the restart
+surge instead of thrown away. A few small trees correct what is left.
 
-**Task A: trip risk.** A LightGBM model predicts the chance of a trip in each **hour**, using that
-hour's forecast load ÷ capacity from Task B, its weather and the feeder's trip history (3 seeds,
-averaged). The block chance is 1 − ∏(1 − p_hour) over the block's 6 hours. `trip_flag` uses a
-cut-off of 0.145, chosen on our own validation.
+**Task A: trip risk.** A small hazard model (about 50 numbers) gives the chance of a trip in each hour from load ÷
+capacity, wind, rain, heat, the feeder itself, and whether it tripped in the last 48 hours. The block chance combines
+its 6 hours. `trip_flag` uses a cut-off of 0.18, chosen on our own validation.
 
-**Task C: shedding.** A greedy planner checks every on/off combination of the non-critical
-feeders at each station and hour. It keeps the cheapest one that fits under supply with a
-safety margin. A risk-aware step then builds candidate plans at several margins and replays each
-one on 40 demand scenarios (forecast + real past forecast errors × 1.3). It keeps the plan with the
-lowest mean cost. The replay simulator implements all 6 rules and is unit-tested.
+**Task C: shedding.** The planner searches the whole day at once. It finds the best 24-hour schedule for one or two
+feeders exactly, with the others fixed, and repeats until the cost stops falling. Every plan is judged on about 480
+past days of forecast errors with the 6 replay rules, so the safety reserve follows from the data.
 
 **Honest validation.** Two folds: Jul–Oct 2025 (same season as the test) and May–Jun 2026 (pure
 forward in time). A change is kept only if it is better on **both** folds. A backtest of 4 hidden
@@ -82,14 +82,19 @@ recorded scoreboard points but never chose anything from them.
 
 ## 3. Results
 
-**Validation (fold A / fold B) and backtest**
+**Version 5 (main) against Submission #4**
 
-| Task | Metric | Baseline | Final model | Backtest (4 cases) |
+| Task | Check | Baseline | Submission #4 | Version 5 |
 |---|---|---|---|---|
-| A | ROC-AUC | 0.685 / 0.700 (trips last 7 days) | **0.772 / 0.808** | 0.776 |
-| B | RMSE (MW) | 0.725 / 0.968 (same hour last week) | **0.341 / 0.431** | 0.405 (measured hours) |
-| B | R² | – | **0.960 / 0.946** | 0.915 |
-| C | Replay cost | 943,731 (shed nothing) | **259,081** (−73%) | −73% vs shed nothing |
+| A | ROC-AUC, two validation periods | 0.685 / 0.700 (trips last 7 days) | 0.772 / 0.808 | **0.779 / 0.821** |
+| A | Backtest F1 (4 cases) | – | 0.300 | **0.329** |
+| B | RMSE (MW), two validation periods | 0.725 / 0.968 (same hour last week) | 0.341 / 0.431 | **0.307 / 0.367** |
+| B | R², two validation periods | – | 0.960 / 0.946 | **0.968 / 0.962** |
+| C | Backtest cost, corrected demand | – | 12,579 | **9,262** |
+| C | Backtest cost, original answers | 55,375 (shed nothing) | 14,902 | **14,278** |
+
+Limits and method: [experiments/v5/RESULT.md](experiments/v5/RESULT.md). Version 5 was never scored on the public
+or private board.
 
 **Public scoreboard (5 of 15 windows)**
 
@@ -103,8 +108,8 @@ recorded scoreboard points but never chose anything from them.
 Best public points per task at the time of Submission #1: A 12.25, B 13.50, C 23.03.
 The final rank uses the private 10 windows plus the judges' assessment.
 
-**Size and speed:** 18.9 MB of saved models. A full test run from the raw folder to 3 CSVs takes
-about 24 s on a laptop CPU.
+**Size and speed:** 4.9 MB of saved models. A full test run from the raw folder to 3 CSVs takes about 60 s on one
+CPU core, most of it for the planner (Submission #4: 18.9 MB, about 20 s).
 
 ---
 
@@ -122,27 +127,27 @@ pip install -r requirements.txt
 python src/predict.py dataset/raw/test outputs
 ```
 
-**App** (Streamlit control room: forecast, trip risk, shedding plan, model performance):
+**App** (Streamlit control room: day plan for all feeders, one station in detail, model checks):
 
 ```bash
 python -m streamlit run frontend/app.py
 ```
 
-Pick the test folder in the sidebar and press **Run models**, or open
+Enter the test folder and press **Run the plan**, or open
 `http://localhost:8501/?run=1` to run on open. The app only uses the saved models in `models/`
-and gives the same 3 CSVs as `predict.py`.
+and gives the same 3 CSVs as `predict.py`. Under **Models** you can switch to Submission #4.
 
-![PowerGrid Planner app: overview tab](docs/images/app_overview.png)
+![Day plan: every feeder and hour on one board](docs/images/app_overview.png)
 
-![PowerGrid Planner app: shedding plan tab](docs/images/app_shedding_plan.png)
+![One station: demand, plan and risk on one hour axis](docs/images/app_shedding_plan.png)
 
-Both screenshots are from a real run on `dataset/raw/test` (Submission #4 models, window 0).
+Both screenshots are from a real run on `dataset/raw/test` (version 5, window 0).
 
 **Checks:**
 
 ```bash
 python tests/check_submission.py
-python -m pytest -q tests/test_replay.py
+python -m pytest -q tests
 ```
 
 ---
@@ -152,11 +157,11 @@ python -m pytest -q tests/test_replay.py
 ```
 ├── src/              cleaning, features, training, planners, replay simulator, predict.py
 ├── frontend/         Streamlit app (app.py page, ui.py styles and charts)
-├── models/           saved models used by predict.py and the app (= Submission #4)
-├── outputs/          CSVs from the last predict.py run
+├── models/           saved models used by predict.py and the app (= version 5)
+├── outputs/          CSVs of version 5 for dataset/raw/test
 ├── submissions/      models/ and outputs/ of each submission (sub1 … sub4)
 ├── dataset/          raw data (read-only), cleaned data, DATA_CLEANING.md
-├── tests/            submission format checks and replay tests
+├── tests/            submission format, replay rules, unusual input folders, app
 ├── backtest/         4 backtest cases, models per period, results/
 ├── results/          model search and tuning logs
 ├── experiments/      ideas that were tried, each with a RESULT.md
@@ -165,21 +170,34 @@ python -m pytest -q tests/test_replay.py
 └── requirements.txt
 ```
 
-**Saved models (Submission #4)**
+**Saved models (version 5)**
 
 | Task | Model | Files in `models/` |
 |---|---|---|
-| A | Hour-level LightGBM, 3 seeds, cut-off 0.145 | `task_a_hourly_yh_s*.txt`, `task_a_s*.txt`, `task_a_meta.json`, `task_a_rates.parquet` |
-| B | LightGBM blend: raw-MW model + relative model | `task_b_raw.txt`, `task_b_relative.txt`, `task_b_meta.json` |
-| C | Risk-aware planner, 40 error scenarios × 1.3, margin 0.08 | `task_c.json`, `task_c_resid.parquet` |
+| A | Hazard model, cut-off 0.18 | `task_a_hazard.json`, `task_a_meta.json` |
+| B | Demand formula + small correction trees | `normal_model.npz`, `correction.npz`, `meta.json`, `task_b_meta.json`, `feeder_profile.parquet` |
+| C | Whole-day planner, past errors × 1.1 | `task_c.json`, `task_c_resid.parquet` |
 
 ---
 
 ## 6. Retrain
 
+Version 5 (writes to `models/`). `torch` and `catboost` are needed for training only.
+
 ```bash
+pip install torch catboost
 python src/clean.py
 python src/features.py
+python experiments/b_boost/train_b2.py
+python experiments/b_boost/train_b2.py --folds
+python experiments/b_boost/train_b2.py --oof
+python experiments/v5/truth.py
+python experiments/v5/build.py final heldout backtest
+```
+
+Submission #4 (writes to `experiments/sub4_retrain/models/`, never to `models/`):
+
+```bash
 python src/train_b.py
 python src/train_a.py
 python src/train_a_hourly.py

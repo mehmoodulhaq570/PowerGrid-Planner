@@ -42,6 +42,8 @@ def load_static(raw_root: Path = RAW):
 def expand_intervals(ev: pd.DataFrame, start: str, end: str, col: str) -> pd.DataFrame:
     """Turn (start, end) events into minutes per clock hour."""
     keys = _keys(ev)
+    if ev.empty:                                   # a quiet week: no events logged at all
+        return pd.DataFrame(columns=keys + ["ts", col])
     base = ev[keys].copy()
     st, en = ev[start], ev[end]
     h0 = st.dt.floor("h")
@@ -59,6 +61,8 @@ def expand_intervals(ev: pd.DataFrame, start: str, end: str, col: str) -> pd.Dat
 # ----------------------------------------------------------------------------- logs
 def clean_shedding(s: pd.DataFrame, rep: dict) -> pd.DataFrame:
     s = s.copy()
+    if "type" not in s.columns:                    # informational only, so optional
+        s["type"] = "scheduled"
     n0 = len(s)
     s = s.drop_duplicates()
     s["date"] = pd.to_datetime(s["date"], format="%d/%m/%Y", errors="coerce")
@@ -78,6 +82,8 @@ def clean_shedding(s: pd.DataFrame, rep: dict) -> pd.DataFrame:
 
 def clean_trips(t: pd.DataFrame, rep: dict) -> pd.DataFrame:
     t = t.copy()
+    if "cause" not in t.columns:                   # informational only, so optional
+        t["cause"] = "unknown"
     n0 = len(t)
     t = t.drop_duplicates()
     t["trip_time"] = pd.to_datetime(t["trip_time"], errors="coerce")
@@ -148,14 +154,15 @@ def clean_meter(m: pd.DataFrame, feeders: pd.DataFrame, shed: pd.DataFrame, trip
     m = grid.merge(m.drop(columns=["grid_station", "capacity_mw", "_lo", "_hi"]), on=keys + ["ts"], how="left")
     m = m.merge(feeders[["feeder_id", "grid_station", "capacity_mw"]], on="feeder_id", how="left")
     m["is_missing"] = m["load"].isna()
-    m["kw_fixed"] = m["kw_fixed"].fillna(False).astype(bool)
+    m["kw_fixed"] = m["kw_fixed"].eq(True)
     r["missing_hours"] = int(m["is_missing"].sum())
     r["grid_hours"] = len(m)
 
     # --- shedding and trip minutes per hour
     sh = expand_intervals(shed, "start", "end", "shed_min")
     tr = expand_intervals(trips, "trip_time", "restored_time", "trip_min")
-    m = m.merge(sh, on=keys + ["ts"], how="left").merge(tr, on=keys + ["ts"], how="left")
+    for ev, col in [(sh, "shed_min"), (tr, "trip_min")]:
+        m = m.merge(ev, on=keys + ["ts"], how="left") if len(ev) else m.assign(**{col: 0.0})
     m[["shed_min", "trip_min"]] = m[["shed_min", "trip_min"]].fillna(0.0)
     m["off_min"] = (m["shed_min"] + m["trip_min"]).clip(upper=60)
 
@@ -254,7 +261,7 @@ def fill_history(m: pd.DataFrame, past_only: bool) -> pd.DataFrame:
         wrap.columns = range(72)
         prof = wrap.interpolate(axis=1, limit_area="inside").iloc[:, 24:48]
         prof.columns = range(24)
-        lk = lambda t: t.stack(dropna=False).rename("v").reset_index().rename(columns={"level_1": "hour"})
+        lk = lambda t: t.stack(future_stack=True).rename("v").reset_index().rename(columns={"level_1": "hour"})
         dh = d[["date", "hour"]]
         sh = dh.merge(lk(med), on=["date", "hour"], how="left")["v"].values
         pr = dh.merge(lk(prof), on=["date", "hour"], how="left")["v"].values

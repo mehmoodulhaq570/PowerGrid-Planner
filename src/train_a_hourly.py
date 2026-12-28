@@ -2,7 +2,7 @@
 block probability = 1 - prod over its 6 hours of (1 - p_hour).
 
 1. Fold check (same folds as src/train_a.py) -> AUC per fold and the F1 cut-off on pooled folds.
-2. Final models on all training days -> models/ (hourly files + task_a_meta.json).
+2. Final models on all training days -> experiments/sub4_retrain/models/ (hourly files + task_a_meta.json).
 Set CAUSES to the 4 causes to train one model per cause instead (step 2), else [] for one model.
 Run (from the package root, with dataset/ next to src/): python src/train_a_hourly.py
 """
@@ -21,11 +21,11 @@ from sklearn.metrics import f1_score, roc_auc_score
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent                               # package root
 sys.path.insert(0, str(HERE))
-from features import fold_masks  # noqa: E402
+from features import RETRAIN, fold_masks  # noqa: E402
 from train_a import add_rates, block_pred_features, best_f1, report  # noqa: E402
 
 FEAT = ROOT / "dataset" / "processed" / "features"
-OUT = ROOT / "models"
+OUT = RETRAIN
 SEEDS = [42, 7, 2024]
 CAUSES: list[str] = []        # [] = one model for all trips
 HOUR_PARAMS = dict(objective="binary", learning_rate=0.03, num_leaves=15, min_data_in_leaf=400,
@@ -44,7 +44,8 @@ def hourly_frame(fb: pd.DataFrame, fa: pd.DataFrame, pred: np.ndarray) -> pd.Dat
     h["block"] = h["hour"] // 6
     h["pred_cap_h"] = h["pred_oof"] / h["capacity"]
     h["pred_rel_h"] = h["pred_oof"] / h["level7"]
-    h["pred_peak_frac"] = h["pred_oof"] / h.groupby(["date", "feeder_id"])["pred_oof"].transform("max")
+    day = [k for k in ["window_id", "date", "feeder_id"] if k in h.columns]
+    h["pred_peak_frac"] = h["pred_oof"] / h.groupby(day)["pred_oof"].transform("max")
     keys = [k for k in ["window_id", "date", "feeder_id", "block"] if k in fa.columns and k in h.columns]
     return h.merge(fa[keys + BLOCK_HIST], on=keys, how="inner")
 

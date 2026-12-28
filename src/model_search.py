@@ -30,10 +30,10 @@ from sklearn.metrics import f1_score, roc_auc_score
 from sklearn.preprocessing import StandardScaler
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from features import FEAT, fold_masks  # noqa: E402
+from features import FEAT, SUB4, fold_masks  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
-MODELS = ROOT / "models"
+MODELS = SUB4
 RES = ROOT / "results"
 RES.mkdir(exist_ok=True)
 TASK = sys.argv[1] if len(sys.argv) > 1 else "a"

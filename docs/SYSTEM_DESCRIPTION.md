@@ -1,7 +1,11 @@
 # FEEDER-24 — System Description
 
 Technoverse 5.0 ML competition, 28 Nov 2026. Solo entry.
-This file describes the final system (Submission #4): data cleaning, the three task models,
+**Sections 3 to 10 describe the competition version, Submission #4 (`submissions/sub4/`).** The main version is now
+version 5: same cleaning, windows and app, but a demand formula (Task B), a hazard model (Task A) and a whole-day
+planner (Task C). See `MODEL_CARD.md` and `experiments/v5/RESULT.md`.
+
+This file describes the final competition system (Submission #4): data cleaning, the three task models,
 validation, scores, and the app. More detail: `MODEL_CARD.md`, `dataset/DATA_CLEANING.md`.
 
 ---
@@ -186,7 +190,7 @@ sliding window over every day. The test uses its 15 windows. The same code build
 
 - At the cut-off 0.145: F1 0.288 / 0.393, precision 0.26 / 0.33, recall 0.33 / 0.49 (fold A / B).
 - Honest cut-off check (choose on one fold, score on the other): F1 0.366 and 0.279.
-- Backtest (block model, Submission #2): AUC 0.776, F1 0.309.
+- Backtest: AUC 0.782, F1 0.300 (block model of Submission #2: 0.776, 0.309).
 
 **Tried and rejected (not better on both folds):**
 - `scale_pos_weight` for class balance: 0.763 / 0.800.
@@ -254,7 +258,7 @@ forecast). Scenarios for a day use only errors from days more than 7 days away.
 
 | Task | Metric | Validation (fold A / B) | Backtest (4 cases) |
 |---|---|---|---|
-| A | ROC-AUC | 0.772 / 0.808 | 0.776 (block model) |
+| A | ROC-AUC | 0.772 / 0.808 | 0.782 |
 | B | RMSE (MW) | 0.341 / 0.431 | 0.405 measured, 0.545 all hours |
 | B | R² | 0.960 / 0.946 | 0.915 |
 | C | Cost vs shed-nothing | −73% | −73% |
@@ -291,43 +295,34 @@ These points were recorded only. No choice was made from them.
 ## 11. The app (`frontend/app.py`, `frontend/ui.py`)
 
 Run: `python -m streamlit run frontend/app.py`. Add `?run=1` to the URL to run on open.
+`FEEDER24_MODELS=<folder>` runs another set of saved models.
 
-**Sidebar**
-- Test folder path and a "Run models" button. The folder is checked for the required files first.
-- Grid station and day (window) selectors.
-- Download buttons for the 3 submission CSVs. They are the same files `src/predict.py` writes.
-- Light and dark theme.
+The main element is a board of lit windows: one row per feeder, one cell per hour. A lit cell has power,
+a dark cell is switched off by the plan, a half-orange cell is the first hour back (extra load).
 
-**Top row (always shown)**
-- Demand RMSE on validation, trip AUC on validation, plan cost vs shedding nothing, full run time,
-  and model size. All numbers are read from `models/*.json`, not typed in.
+**Start page:** folder path, model set (Submission #4 or version 5) and a "Run the plan" button. The folder is checked first, and the message says
+which file or column is wrong.
 
-**Tab 1 — Overview**
-- Stations needing shedding, worst shortfall (MW), feeder-hours shed, trip flags, overload hours.
-- One summary card per station with a 24-hour shed strip. Clicking a station opens its detail.
+**Header:** day, input folder, download of the 3 CSVs (same files as `src/predict.py`), light or dark.
 
-**Tab 2 — Forecast**
-- Chart: station demand forecast vs available power over 24 hours, with an error band.
-- Table per feeder: type, priority weight, capacity, forecast peak, peak ÷ capacity, daily MWh.
+**Day plan:** one sentence with the worst shortage, the board for all 40 feeders with the shortage in MW
+per station and hour, the hours most likely to overload, and the 10 feeder-blocks most likely to trip.
 
-**Tab 3 — Trip risk**
-- Heat map: feeder × block, coloured by trip probability. Cells at or above the cut-off are flagged.
-- Table of the highest-risk feeder-blocks with `trip_prob` and flag.
+**One station:** demand, supply and load after the plan, then the chance of overload, the shedding plan and
+the trip risk. All of them share one hour axis. Below: a table of the station's feeders.
 
-**Tab 4 — Shedding plan**
-- Shed energy (MWh), plan cost from the replay, overload hours, feeder-hours shed, safety margin.
-- Grid: feeder × hour, showing which feeders are off. Critical feeders are never shed.
-- Chart: station load after shedding vs available power, including pick-up in the first hour back.
+**Model checks:** validation error, trip ranking, plan cost by safety margin with the planner in use, and
+the top features of the models in use. Numbers come from `models/*.json` and the model files. Only the two
+Task A baselines are typed in (from `src/check_features.py`).
 
-**Tab 5 — Model performance**
-- Task B RMSE: our model vs the lag-7 baseline, both folds.
-- Task A AUC: our model vs the trips-last-7-days baseline, both folds.
-- Task C plan cost vs safety margin, with the chosen setting marked.
-- Top features for Task B and Task A (share of gain).
+**Chance of overload (`planner_risk.plan_outlook`):** replays the finished plan on 200 past error days. It
+does not change the plan. With Submission #4 it predicted 158 overload hours on the 4 backtest cases and 216
+happened (original answers); most of the gap is in May and June. Version 5: 69 predicted, 96 happened
+(corrected demand). Read it as a guide to the risky hours, not as an exact number.
 
 **Plots**
 - App charts are drawn with matplotlib in the project style (`src/plot_style.py`: serif font,
-  bold titles and labels, dashed grid, 300 dpi) and embedded as images.
+  bold labels, dashed grid) and embedded as SVG.
 - Cleaning plots in `dataset/processed/plots/`:
   - `01_kw_fix_F04.png`: a feeder's kW period before and after the fix.
   - `02_status_week_F30.png`: one week of a feeder with each hour's status (ok, off, partial, pick-up, …).

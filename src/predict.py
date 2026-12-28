@@ -1,7 +1,7 @@
 """Full pipeline: test-style folder -> submission_a/b/c.csv (+ a plan cost estimate).
 
 Used by the app (frontend/app.py) and from the command line:
-    python src/predict.py <test_folder> [<out_folder>]
+    python src/predict.py <test_folder> [<out_folder>] [<models_folder>]
 No retraining: it only loads the saved models in models/.
 """
 from __future__ import annotations
@@ -54,11 +54,30 @@ def check_folder(folder: Path) -> list[str]:
         miss = [c for c in cols if c not in have]
         if miss:
             problems.append(f"{f}: missing columns {miss}")
+    if not problems:
+        b = pd.read_csv(folder / "task_b_rows.csv", usecols=["window_id", "feeder_id", "hour"])
+        n = b.groupby(["window_id", "feeder_id"])["hour"].agg(["size", "nunique"])
+        bad = n[(n["size"] != 24) | (n["nunique"] != 24)]
+        if len(bad):
+            w, f = bad.index[0]
+            problems.append(f"task_b_rows.csv: every feeder needs hours 0 to 23 once per window; "
+                            f"{len(bad)} do not (first: window {w}, {f})")
     return problems
+
+
+def supply_warnings(det: pd.DataFrame) -> list[str]:
+    """Hours with no supply value: the planner cannot see a shortage there, so it sheds nothing."""
+    m = det.loc[det["available_mw"].isna(), ["window_id", "grid_station", "hour"]].drop_duplicates()
+    return [f"{gs}, window {w}: no available_mw for {len(g)} hours ({g['hour'].min()} to {g['hour'].max()}). "
+            f"Nothing is shed in those hours."
+            for (w, gs), g in m.groupby(["window_id", "grid_station"])]
 
 
 def load_b(md=None):
     md = Path(md) if md else MODELS
+    if (md / "normal_model.npz").exists():               # formula model (experiments/b_boost), numpy only
+        return dict(b=None, b_dir=md, b_meta=json.loads((md / "task_b_meta.json").read_text()),
+                    profile=pd.read_parquet(md / "feeder_profile.parquet"))
     meta = json.loads((md / "task_b_meta.json").read_text())
     members = meta.get("members") or [dict(name="raw", target=meta.get("target", "raw"), file="task_b.txt")]
     prof = pd.read_parquet(md / "feeder_profile.parquet") if (md / "feeder_profile.parquet").exists() else None
@@ -68,9 +87,12 @@ def load_b(md=None):
 
 def load_a(md=None):
     md = Path(md) if md else MODELS
+    if (md / "task_a_hazard.json").exists():             # compact hazard model (experiments/a_next)
+        return dict(a=None, a_meta=json.loads((md / "task_a_meta.json").read_text()),
+                    a_hazard=json.loads((md / "task_a_hazard.json").read_text()))
     meta = json.loads((md / "task_a_meta.json").read_text())
-    files = meta.get("files") or ["task_a.txt"]
     hourly = meta.get("hourly")
+    files = [] if hourly else meta.get("files") or ["task_a.txt"]      # block models only if there is no hourly one
     ah = [(x["target"], lgb.Booster(model_file=str(md / x["file"]))) for x in hourly["files"]] if hourly else None
     return dict(a=[lgb.Booster(model_file=str(md / f)) for f in files], a_meta=meta, a_hourly=ah,
                 rates=pd.read_parquet(md / "task_a_rates.parquet"))
@@ -78,7 +100,7 @@ def load_a(md=None):
 
 def load_models(md=None):
     md = Path(md) if md else MODELS
-    need = ["task_b_meta.json", "task_a_meta.json", "task_a_rates.parquet", "task_c.json"]
+    need = ["task_b_meta.json", "task_a_meta.json", "task_c.json"]
     miss = [n for n in need if not (md / n).exists()]
     if miss:
         raise FileNotFoundError(f"Models not found ({miss}). Run src/train_b.py, src/train_a.py, src/tune_c.py.")
@@ -87,6 +109,9 @@ def load_models(md=None):
     if c.get("planner") == "risk":                       # risk-aware planner needs the error pool
         from planner_risk import ResidPool
         pool = ResidPool(pd.read_parquet(md / "task_c_resid.parquet"))
+    if c.get("planner") == "next":                       # whole-day search on all past error days
+        from planner_next import ErrorPool
+        pool = ErrorPool(pd.read_parquet(md / "task_c_resid.parquet"))
     return dict(**load_b(md), **load_a(md), c=c, c_pool=pool)
 
 
@@ -107,14 +132,40 @@ def predict_b(fb, M):
     no_hist = fb["level7"].isna().values
     prof = M.get("profile")
     if prof is not None and no_hist.any():
-        key = fb[["feeder_id", "hour"]].assign(month=pd.to_datetime(fb["date"]).dt.month)
-        typ = key.merge(prof, on=["feeder_id", "month", "hour"], how="left")["typical"].values
+        typ = typical_demand(fb, prof)
         pred = np.where(no_hist & np.isfinite(typ), typ, pred)
     return np.clip(np.nan_to_num(pred, nan=0.0), 0, None)
 
 
+def typical_demand(fb, prof):
+    """The feeder's usual demand for the month and hour, from training."""
+    key = fb[["feeder_id", "hour"]].assign(month=pd.to_datetime(fb["date"]).dt.month)
+    return key.merge(prof, on=["feeder_id", "month", "hour"], how="left")["typical"].values
+
+
+def predict_b_folder(res, fb, feeders, cal, M):
+    """Task B forecast for a cleaned folder, in the row order of fb, with the model kind found in the models folder."""
+    if not M.get("b_dir"):
+        return predict_b(fb, M)
+    from predict_b2 import predict_b2
+    key = ["window_id", "feeder_id", "date", "hour"]
+    p = fb[key].merge(predict_b2(res, feeders, cal, M["b_dir"]), on=key, how="left")["demand_mw"].values
+    return np.where(np.isfinite(p), p, np.nan_to_num(typical_demand(fb, M["profile"])))     # e.g. no weather given
+
+
+def predict_a_folder(res, fa, fb, pred_b, M):
+    if not M.get("a_hazard"):
+        return predict_a(fa, fb, pred_b, M)
+    import hazard
+    from train_a_hourly import hourly_frame
+    p = hazard.predict(hourly_frame(fb, fa, np.asarray(pred_b)), res["trips"], M["a_hazard"])
+    a = fa.merge(p.rename(columns={"p_haz": "trip_prob"}), on=["window_id", "date", "feeder_id", "block"], how="left")
+    return a, a["trip_prob"].fillna(a["trip_prob"].mean()).values
+
+
 def predict_a(fa, fb, pred_b, M):
-    a = fa.merge(block_pred_features(fb, pred_b), on=["date", "feeder_id", "block"], how="left")
+    day = ["window_id", "date", "feeder_id"]
+    a = fa.merge(block_pred_features(fb, pred_b, day), on=day + ["block"], how="left")
     a = a.merge(M["rates"], on=["feeder_id", "block"], how="left")
     prior = M["a_meta"]["prior"]
     a = a.fillna({"rate_f": prior, "rate_fb": prior})
@@ -136,7 +187,9 @@ def predict_a(fa, fb, pred_b, M):
 
 def run(folder, out_dir=None, log=print, models_dir=None):
     """Returns dict of DataFrames: sub_a, sub_b, sub_c, detail (feeder x hour), risk (feeder x block),
-    station (station x hour), cost (station-day plan cost estimate), info."""
+    station (station x hour), cost (station-day plan cost if the forecast is exact), info, and
+    outlook_hours / outlook_days (overload chance and mean cost on past forecast errors; None without
+    the error pool)."""
     t0 = time.time()
     folder = Path(folder)
     problems = check_folder(folder)
@@ -153,9 +206,9 @@ def run(folder, out_dir=None, log=print, models_dir=None):
     fb = features_b(p, feeders, cal)
     fa = features_a(p, fb)
     log("3/5 demand forecast (Task B)")
-    fb["demand_mw"] = predict_b(fb, M)
+    fb["demand_mw"] = predict_b_folder(res, fb, feeders, cal, M)
     log("4/5 trip risk (Task A)")
-    a, prob = predict_a(fa, fb, fb["demand_mw"].values, M)
+    a, prob = predict_a_folder(res, fa, fb, fb["demand_mw"].values, M)
     th = M["a_meta"]["threshold"]
     a["trip_prob"], a["trip_flag"] = prob, (prob >= th).astype(int)
 
@@ -167,8 +220,11 @@ def run(folder, out_dir=None, log=print, models_dir=None):
                     on="feeder_id", how="left")
     det = det.merge(supply, on=["window_id", "grid_station", "date", "hour"], how="left")
     det["demand_mw"] = det["demand_mw"].fillna(0)
-    margin, spread = M["c"]["margin"], M["c"].get("spread", 0.0)
-    if M.get("c_pool") is not None:
+    margin, spread = M["c"].get("margin", 0.0), M["c"].get("spread", 0.0)
+    if M["c"].get("planner") == "next":
+        from planner_next import plan_all_risk
+        det = plan_all_risk(det, M["c_pool"], scale=M["c"]["resid_scale"])
+    elif M.get("c_pool") is not None:
         from planner_risk import plan_all_risk
         det = plan_all_risk(det, M["c_pool"], S=M["c"].get("scenarios", 40), seed=M["c"].get("seed", 0),
                             local_search=M["c"].get("local_search", False),
@@ -186,14 +242,19 @@ def run(folder, out_dir=None, log=print, models_dir=None):
         served_mw=("demand_mw", lambda s: s[det.loc[s.index, "shed"] == 0].sum()),
         feeders_shed=("shed", "sum")).reset_index()
 
+    hours = days = None
+    if M.get("c_pool") is not None:
+        from planner_risk import plan_outlook
+        hours, days = plan_outlook(det, M["c_pool"], scale=M["c"].get("outlook_scale", 1.0))
+
     out = dict(
         sub_a=risk[["row_id", "trip_prob", "trip_flag"]].reset_index(drop=True),
         sub_b=det[["row_id", "demand_mw"]],
         sub_c=det[["row_id", "shed"]],
-        detail=det, risk=risk, station=station, cost=cost,
+        detail=det, risk=risk, station=station, cost=cost, outlook_hours=hours, outlook_days=days,
         info=dict(windows=int(det["window_id"].nunique()), rows_a=len(risk), rows_b=len(det),
                   threshold=th, margin=margin, flagged=int(risk["trip_flag"].sum()),
-                  shed_hours=int(det["shed"].sum()), est_cost=float(cost["total"].sum()),
+                  warnings=supply_warnings(det), shed_hours=int(det["shed"].sum()), est_cost=float(cost["total"].sum()),
                   seconds=round(time.time() - t0, 1)),
     )
     if out_dir is not None:
@@ -208,18 +269,23 @@ def run(folder, out_dir=None, log=print, models_dir=None):
 
 def main():
     if len(sys.argv) < 2:
-        print("usage: python src/predict.py <test_folder> [<out_folder>]")
+        print("usage: python src/predict.py <test_folder> [<out_folder>] [<models_folder>]")
         sys.exit(1)
     folder = Path(sys.argv[1])
     out_dir = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "outputs"
-    r = run(folder, out_dir)
+    r = run(folder, out_dir, models_dir=sys.argv[3] if len(sys.argv) > 3 else None)
     i = r["info"]
     print("\n===== report")
     print(f"windows {i['windows']}, Task A rows {i['rows_a']}, Task B/C rows {i['rows_b']}")
     print(f"Task A: cut-off {i['threshold']:.3f}, flagged blocks {i['flagged']} of {i['rows_a']}")
     print(f"Task B: mean forecast {r['sub_b']['demand_mw'].mean():.2f} MW")
-    print(f"Task C: margin {i['margin']:.2f}, shed feeder-hours {i['shed_hours']}, "
-          f"estimated cost (if forecast exact) {i['est_cost']:.1f}")
+    print(f"Task C: shed feeder-hours {i['shed_hours']}, cost if the forecast is exact {i['est_cost']:.0f}")
+    if r["outlook_days"] is not None:
+        o = r["outlook_days"]
+        print(f"        with typical forecast errors: cost {o['cost_mean'].sum():.0f}, "
+              f"about {o['overload_hours'].sum():.0f} overload hours of {len(o) * 24}")
+    for w in i["warnings"]:
+        print("WARNING", w)
     print(f"wrote 3 CSVs to {out_dir}  ({i['seconds']} s)")
 
 

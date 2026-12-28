@@ -1,11 +1,13 @@
-"""FEEDER-24 Control Room (Streamlit). Design: docs/design/app_mockup.html.
+"""FEEDER-24 control room (Streamlit).
 
 Run (from the project root):  python -m streamlit run frontend/app.py
-Pick any test-style folder, press Run models. Only saved models are used (src/predict.py); nothing is retrained.
+Pick any test-style folder and press Run. Only saved models are used (src/predict.py); nothing is retrained.
+FEEDER24_MODELS=<folder> runs another set of saved models (same files as models/).
 """
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -20,40 +22,63 @@ sys.path.insert(0, str(HERE))
 import predict  # noqa: E402
 import ui  # noqa: E402
 
-MODELS = ROOT / "models"
-BLOCKS = ["00–06", "06–12", "12–18", "18–24"]
-STEPS = ["Clean folder", "Build features", "Task B forecast", "Task A risk", "Task C plan"]
-# Baselines from src/check_features.py (lag-7 demand, trips in last 7 days); RMSE baselines are in task_b_meta.json.
+MODEL_SETS = {"Version 5": ROOT / "models", "Submission #4": ROOT / "submissions" / "sub4" / "models"}
+if os.environ.get("FEEDER24_MODELS"):
+    MODEL_SETS = {"Custom": Path(os.environ["FEEDER24_MODELS"]), **MODEL_SETS}
+MODEL_SETS = {k: v for k, v in MODEL_SETS.items() if (v / "task_c.json").exists()}
+BLOCKS = ["00 to 06", "06 to 12", "12 to 18", "18 to 24"]
+FOLDS = {"A_JulOct2025": "Jul to Oct 2025", "B_MayJun2026": "May to Jun 2026"}
+# Baseline from src/check_features.py (trips in the last 7 days); the RMSE baseline is in task_b_meta.json.
 BASE_AUC = {"A_JulOct2025": 0.685, "B_MayJun2026": 0.700}
+ALARM = 0.15          # mark an hour when the chance of overload reaches this
 PICKUP = 0.12
+FEATURE_NAMES = {     # plain names for the feature charts
+    "mean7": "7-day mean, same hour", "lag7": "Same hour last week", "max7": "7-day max, same hour",
+    "med7": "7-day median, same hour", "dow": "Weekday", "lag7_rel": "Last week vs feeder level",
+    "feeder_idx": "Feeder", "holiday": "Holiday", "level7": "Feeder level, 7 days", "lag1": "Same hour yesterday",
+    "rate_fb": "Long-run trip rate, feeder and block", "rate_f": "Long-run trip rate, feeder",
+    "pred_cap_h": "Forecast load vs capacity", "blocks_since_trip": "Time since last trip", "hour": "Hour",
+    "w_temp_c": "Temperature", "w_wind_kmh": "Wind", "w_tmax": "Day's highest temperature", "trips1": "Trips yesterday",
+    "trips7": "Trips, last 7 days", "trips3": "Trips, last 3 days", "pred_oof": "Forecast load", "w_rain_mm": "Rain",
+    "peak_rel": "Peak vs level", "pred_rel_h": "Forecast load vs level", "pred_peak_frac": "Load vs day's peak",
+    "volt7": "Voltage, 7 days", "volt7_min": "Lowest voltage", "level_cap": "Level vs capacity", "age": "Transformer age",
+}
 
-def card(title, cap, body):
-    """One mockup card: title, caption and body (chart, table, legend) in one box."""
-    st.markdown(ui.card(title, cap, body), unsafe_allow_html=True)
+st.set_page_config(page_title="FEEDER-24 control room", page_icon="⚡", layout="wide",
+                   initial_sidebar_state="collapsed")
+ss = st.session_state
 
 
-@st.cache_data(show_spinner=False)
-def _static_img(name, theme, _make):
-    return ui.to_html(_make(), ui.PALETTES[theme.lower()])
-
-
-def static_img(name, make):
-    """Charts that only depend on the saved models and the theme: drawn once, then cached."""
-    return _static_img(name, ss.theme, make)
-
-
-st.set_page_config(page_title="FEEDER-24 Control Room", page_icon="⚡", layout="wide",
-                   initial_sidebar_state="expanded")
+def show(html_text):
+    st.markdown(html_text, unsafe_allow_html=True)
 
 
 # ---------------------------------------------------------------- data
 @st.cache_data(show_spinner=False)
-def model_info():
-    a = json.loads((MODELS / "task_a_meta.json").read_text())
-    b = json.loads((MODELS / "task_b_meta.json").read_text())
-    c = json.loads((MODELS / "task_c.json").read_text())
-    size = sum(f.stat().st_size for f in MODELS.glob("task_*"))
-    return a, b, c, size / 1e6
+def model_info(folder: str):
+    """Validation numbers, the files the app really loads, and feature shares of the model in use."""
+    import lightgbm as lgb
+    md = Path(folder)
+    a, b, c = (json.loads((md / f).read_text()) for f in ["task_a_meta.json", "task_b_meta.json", "task_c.json"])
+    formula, hazard = b.get("kind") == "formula", a.get("kind") == "hazard"
+    fa = (["task_a_hazard.json"] if hazard else [x["file"] for x in a["hourly"]["files"]] if a.get("hourly")
+          else a.get("files", ["task_a.txt"]))
+    fb = ["normal_model.npz", "correction.npz", "meta.json"] if formula else [m["file"] for m in b.get("members", [dict(file="task_b.txt")])]
+    data = ["feeder_profile.parquet", "task_a_rates.parquet"] + (["task_c_resid.parquet"] if c.get("planner") in ("risk", "next") else [])
+    size = sum((md / f).stat().st_size for f in fa + fb + data if (md / f).exists()) / 1e6
+    if hazard:                                  # how many times more likely a trip becomes
+        k = json.loads((md / fa[0]).read_text())["coef"]
+        load = sum(v * 5 * (1 - float(n[5:])) for n, v in k.items() if n.startswith("load_"))
+        times = {"Load at 100% of capacity instead of 65%": load, "Wind above 35 km/h": k["storm"],
+                 "Heavy rain, 8 mm in the hour": k["rain"], "Heat above 42 °C": k["heat"], "Trip in the last 48 hours": k["excited"]}
+        top = sorted(((n, float(np.exp(v))) for n, v in times.items()), key=lambda t: -t[1])
+        return dict(a=a, b=b, c=c, size=size, hazard=top)
+    gain = 0
+    for f in fa:
+        m = lgb.Booster(model_file=str(md / f))
+        gain = gain + pd.Series(m.feature_importance("gain"), index=m.feature_name())
+    top_a = (gain / gain.sum()).sort_values(ascending=False).head(8)
+    return dict(a=a, b=b, c=c, size=size, top_a=list(top_a.items()))
 
 
 def folder_key(folder: str):
@@ -62,12 +87,13 @@ def folder_key(folder: str):
 
 
 @st.cache_data(show_spinner=False, max_entries=3)
-def run_cached(folder: str, _key):
-    return predict.run(folder, None, log=lambda m: None)
+def run_cached(folder: str, models: str, _key, key):
+    return predict.run(folder, None, log=lambda m: None, models_dir=models)
 
 
-def station_day(det, w, gs):
-    """Arrays for one station and window: demand, shed plan, supply, load after shedding (with pick-up)."""
+def station_day(res, w, gs):
+    """Everything the views need for one station and window."""
+    det = res["detail"]
     g = det[(det.window_id == w) & (det.grid_station == gs)].sort_values(["feeder_id", "hour"])
     f = g.groupby("feeder_id", sort=True)[["category", "critical", "priority_weight", "capacity_mw"]].first()
     F = len(f)
@@ -80,297 +106,266 @@ def station_day(det, w, gs):
         draw = D[:, h] * (1 + PICKUP * np.minimum(k, 3))
         after[h] = draw[S[:, h] == 0].sum()
         k = np.where(S[:, h] == 1, k + 1, 0)
-    return dict(f=f, D=D, S=S, A=A, total=D.sum(0), after=after)
-
-
-def station_summary(res, w):
-    det, risk, cost = res["detail"], res["risk"], res["cost"]
-    th = res["info"]["threshold"]
-    out = []
-    for gs in sorted(det.grid_station.unique()):
-        s = station_day(det, w, gs)
-        r = risk[(risk.window_id == w) & risk.feeder_id.isin(s["f"].index)]
-        c = cost[(cost.window_id == w) & (cost.grid_station == gs)]
-        short = np.clip(s["total"] - s["A"], 0, None)
-        out.append(dict(gs=gs, n=len(s["f"]), cap=s["f"].capacity_mw.sum(), total=s["total"], avail=s["A"],
-                        short=short, peak_short=short.max(), shed_fh=int(s["S"].sum()),
-                        max_risk=r.trip_prob.max(), flags=int((r.trip_prob >= th).sum()),
-                        n_blocks=len(r), overload=int(c.n_overload.sum())))
+    r = res["risk"]
+    r = r[(r.window_id == w) & r.feeder_id.isin(f.index)]
+    out = dict(gs=gs, f=f, D=D, S=S, A=A, total=D.sum(0), after=after, risk=r,
+               short=np.nan_to_num(np.clip(D.sum(0) - A, 0, None)), p_over=None, lo=None, hi=None, day=None)
+    if res["outlook_hours"] is not None:
+        o = res["outlook_hours"]
+        o = o[(o.window_id == w) & (o.grid_station == gs)].sort_values("hour")
+        out.update(p_over=o.p_overload.values, lo=o.demand_lo.values, hi=o.demand_hi.values)
+        d = res["outlook_days"]
+        out["day"] = d[(d.window_id == w) & (d.grid_station == gs)].iloc[0]
     return out
 
 
-# ---------------------------------------------------------------- state
-ss = st.session_state
-ss.setdefault("theme", "Dark")
+def hot(text, on):
+    return f'<b class="hot">{text}</b>' if on else text
+
+
+def plural(n, one):
+    return f"{n:,} {one}" + ("" if n == 1 else "s")
+
+
+# ---------------------------------------------------------------- state and run
+ss.setdefault("dark", False)
 ss.setdefault("res", None)
-ss.setdefault("station", "GS1")
-ss.setdefault("tab", "Overview")
+ss.setdefault("error", None)
+ss.setdefault("tab", "Day plan")
+ss.setdefault("models", next(iter(MODEL_SETS)))          # the set picked in the form
+ss.setdefault("folder", str(ROOT / "dataset" / "raw" / "test"))
+P = ui.PALETTES["dark" if ss.dark else "light"]
+show(ui.css(P))
+
+
+def start_run():
+    ss.run_now = True
 
 
 def open_station(gs):
     ss.station = gs
-    ss.tab = "Forecast"
+    ss.tab = "One station"
 
 
-P = ui.PALETTES[ss.theme.lower()]
-st.markdown(ui.css(P), unsafe_allow_html=True)
-A_META, B_META, C_META, MODEL_MB = model_info()
+def folder_form(where):
+    """Folder path and Run button: on the start page before the first run, later in the header."""
+    st.text_input("Folder with the input files", key=f"folder_{where}", value=ss.folder,
+                  help="Same files as dataset/raw/test: meter readings, logs, weather, supply and the rows to predict.")
+    pick = st.selectbox("Models", list(MODEL_SETS), index=list(MODEL_SETS).index(ss.models), key=f"models_{where}")
+    st.button("Run the plan", type="primary", on_click=start_run, key=f"run_{where}")
+    ss.folder, ss.models = ss[f"folder_{where}"], pick
+    if ss.error:
+        show(f'<div class="warn">{ui.esc(ss.error)}</div>')
+
+
+auto = st.query_params.get("run") == "1" and ss.res is None and not ss.get("auto_done")     # ?run=1 runs on open
+head = st.columns([4.6, 3, 1.5, 1.4, 1], vertical_alignment="center")
+with head[0]:
+    show('<div class="brand">FEEDER-24 control room</div>')
+if ss.res is not None:
+    with head[2], st.popover("Input folder", width="stretch"):
+        folder_form("top")
+with head[4]:
+    st.toggle("Dark", key="dark")
+
+if ss.pop("run_now", False) or auto:
+    ss.auto_done = True
+    path = Path(ss.folder)
+    problems = predict.check_folder(path) if path.is_dir() else [f"There is no folder at {ss.folder}. Check the path."]
+    if problems:
+        ss.error = "The folder cannot be used. " + "; ".join(problems)
+    else:
+        try:
+            with st.spinner("Cleaning the data, forecasting demand and trips, planning the day. This takes up to a minute."):
+                key = folder_key(ss.folder)
+                ss.res, ss.error = run_cached(ss.folder, str(MODEL_SETS[ss.models]), key, key), None
+                ss.used = ss.models
+        except Exception as e:  # shown to the user, the app keeps running
+            ss.error = f"The run stopped: {type(e).__name__}: {e}"
+    st.rerun()
+
 res = ss.res
+if res is None:
+    show('<div class="start"><h1>Plan tomorrow’s load shedding for all five grid stations</h1>'
+         "<p>Point to a folder with the last 7 days of data. You get the demand forecast, the feeders likely to trip, "
+         "and which feeders to switch off in each hour. The saved models run as they are, nothing is retrained.</p></div>")
+    with st.columns([2, 1])[0]:
+        folder_form("start")
+    st.stop()
 
-# ---------------------------------------------------------------- header
-h1, h2, h3 = st.columns([5, 4, 1.4], vertical_alignment="center")
-h1.markdown('<div class="hdr"><div class="logo">F</div><div><h1>FEEDER-24 Control Room</h1>'
-            '<div class="crumbs">Demand forecast · Trip risk · Load-shedding plan</div></div></div>',
-            unsafe_allow_html=True)
-h2.markdown('<div class="badges"><span class="badge ok">Saved models · no retraining</span>'
-            '<span class="badge ok">No external data</span></div>', unsafe_allow_html=True)
-h3.segmented_control("Theme", ["Light", "Dark"], key="theme", required=True, label_visibility="collapsed")
-
-# ---------------------------------------------------------------- sidebar
-with st.sidebar:
-    st.markdown('<div class="side-h">Input</div>', unsafe_allow_html=True)
-    folder = st.text_input("Test folder", value=str(ROOT / "dataset" / "raw" / "test"))
-    clicked = st.button("Run models", type="primary", width="stretch")
-    auto = st.query_params.get("run") == "1" and res is None and not ss.get("auto_done")   # ?run=1 runs on open
-    if clicked or auto:
-        ss.auto_done = True
-        problems = predict.check_folder(Path(folder)) if Path(folder).is_dir() else [f"folder not found: {folder}"]
-        if problems:
-            ss.res, ss.error = None, "; ".join(problems)
-        else:
-            try:
-                with st.spinner("Running saved models…"):
-                    ss.res, ss.error = run_cached(folder, folder_key(folder)), None
-            except Exception as e:  # shown to the user, app keeps running
-                ss.res, ss.error = None, f"{type(e).__name__}: {e}"
-        st.rerun()
-    if ss.get("error"):
-        st.error(ss.error)
-    if res is not None:
-        st.markdown(f'<div class="status"><span class="dot"></span>Done in {res["info"]["seconds"]} s</div>'
-                    '<ul class="steps">' + "".join(f"<li>{s}</li>" for s in STEPS) + "</ul>",
-                    unsafe_allow_html=True)
-
-    st.markdown('<div class="side-h">View</div>', unsafe_allow_html=True)
-    if res is not None:
-        det = res["detail"]
-        stations = sorted(det.grid_station.unique())
-        nf = det.groupby("grid_station").feeder_id.nunique()
-        st.selectbox("Grid station", stations, key="station", format_func=lambda g: f"{g} ({nf[g]} feeders)")
-        days = det[["window_id", "date"]].drop_duplicates().sort_values("window_id")
-        day_lbl = {int(r.window_id): f"Window {int(r.window_id)} · {pd.Timestamp(r.date):%d %b %Y}"
-                   for r in days.itertuples()}
-        st.selectbox("Day", list(day_lbl), key="window", format_func=day_lbl.get)
-    else:
-        st.selectbox("Grid station", ["—"], disabled=True)
-        st.selectbox("Day", ["—"], disabled=True)
-
-    st.markdown('<div class="side-h">Downloads</div>', unsafe_allow_html=True)
+det = res["detail"]
+stations = sorted(det.grid_station.unique())
+days = det[["window_id", "date"]].drop_duplicates().sort_values("window_id")
+day_name = {r.window_id: pd.Timestamp(r.date) for r in days.itertuples()}
+if ss.get("window") not in day_name:
+    ss.window = next(iter(day_name))
+if ss.get("station") not in stations:
+    ss.station = stations[0]
+with head[1]:
+    st.selectbox("Day", list(day_name), key="window", label_visibility="collapsed",
+                 format_func=lambda x: f"{day_name[x]:%a %d %b %Y} (window {x})")
+with head[3], st.popover("Download", width="stretch"):
     for k, name in [("sub_a", "submission_a.csv"), ("sub_b", "submission_b.csv"), ("sub_c", "submission_c.csv")]:
-        data = res[k].to_csv(index=False).encode() if res is not None else b""
-        rows = f"{len(res[k]):,} rows" if res is not None else ""
-        st.download_button(f"{name}   {rows}", data, file_name=name, mime="text/csv", disabled=res is None,
-                           width="stretch", key=f"dl_{k}")
+        st.download_button(f"{name}, {len(res[k]):,} rows", res[k].to_csv(index=False).encode(), file_name=name,
+                           mime="text/csv", width="stretch", key=f"dl_{k}")
 
-# ---------------------------------------------------------------- top KPIs (validation numbers from models/)
-bcv, acv = B_META["cv"], A_META["cv"]
-folds = ["A_JulOct2025", "B_MayJun2026"]
-rm = [bcv[f"blend|{f}"]["rmse"] if f"blend|{f}" in bcv else bcv[f"raw|{f}"]["rmse"] for f in folds]
-rb = [B_META["baseline_lag7"][f] for f in folds]
-au = [acv[f"{A_META['chosen']}|{f}"]["auc"] for f in folds]
-saving = 1 - C_META["cost"] / C_META["no_shed"]
-st.markdown(ui.kpis([
-    ui.kpi("Demand RMSE (val.)", f"{rm[0]:.2f} <small>/ {rm[1]:.2f} MW</small>",
-           f"−{(1 - rm[0] / rb[0]) * 100:.0f}% / −{(1 - rm[1] / rb[1]) * 100:.0f}% vs baseline", up=True),
-    ui.kpi("Trip AUC (val.)", f"{au[0]:.2f} <small>/ {au[1]:.2f}</small>",
-           f"+{au[0] - BASE_AUC[folds[0]]:.2f} / +{au[1] - BASE_AUC[folds[1]]:.2f} vs baseline", up=True),
-    ui.kpi("Plan cost vs no shedding", f"−{saving * 100:.0f}%", f"margin {C_META['margin']:.2f} on validation", up=True),
-    ui.kpi("Full run time", f"{res['info']['seconds']:.0f} <small>s</small>" if res else "—",
-           f"{res['info']['windows']} windows, {res['detail'].feeder_id.nunique()} feeders" if res else "press Run models"),
-    ui.kpi("Model size", f"{MODEL_MB:.1f} <small>MB</small>",
-           f"{len(B_META.get('members', [1])) + len(A_META.get('files', [1]))} LightGBM models"),
-]), unsafe_allow_html=True)
+w, date, th = ss.window, day_name[ss.window], res["info"]["threshold"]
+S = [station_day(res, w, gs) for gs in stations]
+M = model_info(str(MODEL_SETS[ss.used]))
+for text in res["info"]["warnings"]:
+    show(f'<div class="warn">{ui.esc(text)}</div>')
+t_day, t_station, t_model = st.tabs(["Day plan", "One station", "Model checks"], key="tab", on_change="rerun")
 
-TABS = ["Overview", "Forecast", "Trip risk", "Shedding plan", "Model performance"]
-t0, t1, t2, t3, t4 = st.tabs(TABS, key="tab", on_change="rerun")
-
-
-def need_run():
-    st.markdown('<div class="empty"><b>No results yet</b><br><br>Pick a test-style folder in the sidebar '
-                'and press <b>Run models</b>.<br>The saved models produce the forecast, trip risk and '
-                'shedding plan for every station and day.</div>', unsafe_allow_html=True)
-
-
-# ---------------------------------------------------------------- Overview
-with t0:
-    if res is None:
-        need_run()
+# ---------------------------------------------------------------- Day plan: all feeders on one board
+with t_day:
+    worst = max(S, key=lambda s: s["short"].max())
+    n_short = sum(s["short"].max() > 0 for s in S)
+    off = sum(int(s["S"].sum()) for s in S)
+    crit = sum(int(s["S"][s["f"].critical.values == 1].sum()) for s in S)
+    if n_short:
+        text = (f"{'All' if n_short == len(S) else n_short} {'stations run' if n_short != 1 else 'station runs'} short of power. "
+                f"{worst['gs']} is worst, {worst['short'].max():.1f} MW short at {int(worst['short'].argmax()):02d}:00. ")
     else:
-        w = ss.window
-        S = station_summary(res, w)
-        worst = max(S, key=lambda s: s["peak_short"])
-        st.markdown(ui.kpis([
-            ui.kpi("Stations needing shedding", f"{sum(s['peak_short'] > 0 for s in S)} <small>of {len(S)}</small>",
-                   "on the forecast day"),
-            ui.kpi("Worst shortfall", f"{worst['peak_short']:.1f} <small>MW</small>", worst["gs"]),
-            ui.kpi("Feeder-hours shed", sum(s["shed_fh"] for s in S), f"all stations, {sum(s['n'] for s in S) * 24} possible"),
-            ui.kpi("Trip flags", sum(s["flags"] for s in S), f"of {sum(s['n_blocks'] for s in S)} feeder-blocks"),
-            ui.kpi("Overload hours", sum(s["overload"] for s in S), "after the plan, on the forecast",
-                   color="var(--good)" if sum(s["overload"] for s in S) == 0 else "var(--bad)"),
-        ]), unsafe_allow_html=True)
-        cols = st.columns(len(S))
-        for c, s in zip(cols, S):
-            if s["peak_short"] == 0:
-                chip = '<span class="chip ok">Margin shedding only</span>' if s["shed_fh"] else '<span class="chip ok">Enough power</span>'
-            else:
-                chip = '<span class="chip bad">Large shortfall</span>' if s["peak_short"] > 6 else '<span class="chip shed">Shedding needed</span>'
-            c.markdown(
-                f'<div class="st"><div class="top"><span class="name">{s["gs"]}</span>{chip}</div>'
-                f'<div class="meta">{s["n"]} feeders · {s["cap"]:.1f} MW capacity</div>'
-                f'{ui.sparkline(s["total"], s["avail"], s["short"])}<div class="stats">'
-                f'<div>Peak shortfall<b style="color:{"var(--warn)" if s["peak_short"] else "var(--good)"}">{s["peak_short"]:.1f} MW</b></div>'
-                f'<div>Hours shed<b>{s["shed_fh"]}</b></div>'
-                f'<div>Max trip risk<b style="color:{"var(--bad)" if s["flags"] else "inherit"}">{s["max_risk"]:.2f}</b></div>'
-                f'<div>Trip flags<b>{s["flags"]} <span style="font-size:11px;color:var(--muted);font-weight:400">of {s["n_blocks"]}</span></b></div>'
-                f'</div></div>', unsafe_allow_html=True)
-            c.button(f"Open {s['gs']} detail →", key=f"open_{s['gs']}", on_click=open_station, args=(s["gs"],),
-                     width="stretch")
-        strip = ("<table class='grid'><tr><th style='width:52px'></th>" + "".join(f"<th>{h}</th>" for h in range(24)) + "</tr>")
-        for s in S:
-            strip += f"<tr><td class='name' style='width:52px'><b>{s['gs']}</b></td>"
-            for h in range(24):
-                v = s["short"][h]
-                if v <= 0:
-                    strip += f"<td class='on' title='{s['gs']} hour {h}: enough power'></td>"
-                else:
-                    a = min(v / 8, 1)
-                    strip += (f"<td class='short' style='background:color-mix(in srgb, var(--bad) {25 + a * 75:.0f}%, var(--warn))'"
-                              f" title='{s['gs']} hour {h}: {v:.1f} MW short'>{v:.1f}</td>")
-            strip += "</tr>"
-        st.markdown(f'<div class="card"><h2>Supply shortfall by station and hour</h2>'
-                    f'<div class="cap">Forecast demand minus available power, MW short before shedding · grey = enough power</div>'
-                    f'{strip}</table></div>', unsafe_allow_html=True)
+        text = "Every station has enough power on the forecast. "
+    text += "No critical feeder is switched off." if crit == 0 else f"{plural(crit, 'critical feeder-hour')} switched off."
+    show(ui.lead(f"{date:%A} {date.day} {date:%B %Y}", text))
+    flags = sum(int((s["risk"].trip_prob >= th).sum()) for s in S)
+    items = [(f"{off} of {sum(s['S'].size for s in S)}", "feeder-hours off"),
+             (f"{sum((s['D'] * s['S']).sum() for s in S):,.0f} MWh", "not supplied"),
+             (f"{flags} of {sum(len(s['risk']) for s in S)}", "feeder-blocks flagged for trip risk")]
+    if S[0]["day"] is not None:
+        items.insert(2, (f"about {sum(s['day'].overload_hours for s in S):.0f}", "station-hours may still overload"))
+    show(ui.facts(items))
 
-# ---------------------------------------------------------------- station views
-if res is not None:
-    w, gs = ss.window, ss.station
-    sd = station_day(res["detail"], w, gs)
-    f, D, Sh = sd["f"], sd["D"], sd["S"]
-    th = res["info"]["threshold"]
-    day = day_lbl[w]
-
-with t1:
-    if res is None:
-        need_run()
-    else:
-        band = float(np.sqrt(len(f)) * rm[1])
-        card("Station demand vs available power",
-             f"{gs} · {day} · sum of {len(f)} feeder forecasts · band = ±1 validation RMSE per feeder ({rm[1]:.2f} MW)",
-             ui.to_html(ui.station_chart(P, sd["total"], sd["A"], band=band), P)
-             + ui.legend([("Forecast demand", "background:var(--accent)"),
-                          ("Uncertainty band", "background:var(--accent);opacity:.25"),
-                          ("Available power", "background:var(--warn)"),
-                          ("Hour needs shedding", "background:var(--bad)")]))
-        rows = "".join(
-            f"<tr><td>{fid} {'<span class=pill>critical</span>' if r.critical else ''}</td><td style='text-align:left'>{r.category}</td>"
-            f"<td>{r.priority_weight:.1f}</td><td>{r.capacity_mw:.2f}</td><td>{D[i].max():.2f}</td>"
-            f"<td>{D[i].max() / r.capacity_mw * 100:.0f}%</td><td>{D[i].sum():.1f}</td></tr>"
-            for i, (fid, r) in enumerate(f.iterrows()))
-        st.markdown(f'<div class="card"><h2>Feeders on {gs}</h2><div class="cap">Static data from feeders.csv, forecast from Task B</div>'
-                    f"<table class='t'><tr><th>Feeder</th><th style='text-align:left'>Type</th><th>Weight</th><th>Capacity MW</th>"
-                    f"<th>Peak MW</th><th>Peak / cap.</th><th>Daily MWh</th></tr>{rows}</table></div>", unsafe_allow_html=True)
-
-with t2:
-    if res is None:
-        need_run()
-    else:
-        r = res["risk"][(res["risk"].window_id == w) & res["risk"].feeder_id.isin(f.index)]
-        piv = r.pivot_table(index="feeder_id", columns="block", values="trip_prob").reindex(columns=range(4))
-        heat = "<table class='heat'><tr><th style='text-align:left'>Feeder</th>" + "".join(f"<th>{b}</th>" for b in BLOCKS) + "</tr>"
-        for fid, row in piv.iterrows():
-            heat += f"<tr><td style='text-align:left;font-weight:600'>{fid}</td>"
-            for p in row.values:
-                a = min(p / 0.4, 1) * 0.85 + 0.05
-                heat += (f"<td class='{'flag' if p >= th else ''}' style='background:rgba(var(--risk-rgb),{a:.2f});"
-                         f"{'color:#fff' if a > 0.55 else ''}'>{p:.2f}</td>")
-            heat += "</tr>"
-        top = r.sort_values("trip_prob", ascending=False).head(8)
-        toprows = "".join(f"<tr><td>{t.feeder_id}</td><td>{BLOCKS[int(t.block)]}</td><td>{t.trip_prob:.3f}</td>"
-                          f"<td style='color:{'var(--bad)' if t.trip_prob >= th else 'var(--muted)'}'>{int(t.trip_prob >= th)}</td></tr>"
-                          for t in top.itertuples())
-        c1, c2 = st.columns(2)
-        c1.markdown(f'<div class="card"><h2>Trip probability by 6-hour block</h2><div class="cap">{gs} · {day} · outlined = '
-                    f'at or above cut-off {th:.3f} (trip_flag = 1)</div>{heat}</table>'
-                    f'<div class="scale">0.00 <span class="bar"></span> 0.40+</div></div>', unsafe_allow_html=True)
-        c2.markdown(f'<div class="card"><h2>Highest-risk blocks</h2><div class="cap">Sorted by trip_prob, for crew planning</div>'
-                    f"<table class='t'><tr><th>Feeder</th><th>Block</th><th>trip_prob</th><th>Flag</th></tr>{toprows}</table></div>",
-                    unsafe_allow_html=True)
-
-with t3:
-    if res is None:
-        need_run()
-    else:
-        c = res["cost"][(res["cost"].window_id == w) & (res["cost"].grid_station == gs)].iloc[0]
-        w8 = f.priority_weight.values
-        shed_mwh = (D * Sh).sum(1)
-        n_over = int((sd["after"] > sd["A"] + 1e-9).sum())
-        st.markdown(ui.kpis([
-            ui.kpi("Shed energy", f"{shed_mwh.sum():.1f} <small>MWh</small>", "planned off hours"),
-            ui.kpi("Plan cost (replay)", f"{c.total:.1f}", "if the forecast is exact"),
-            ui.kpi("Overload hours", n_over, "on the forecast", color="var(--good)" if n_over == 0 else "var(--bad)"),
-            ui.kpi("Feeder-hours shed", int(Sh.sum()), f"of {len(f) * 24}"),
-            ui.kpi("Safety margin", f"{C_META['margin'] * 100:.0f} <small>%</small>", "chosen on validation"),
-        ]), unsafe_allow_html=True)
-        grid = "<table class='grid'><tr><th style='width:96px'></th>" + "".join(f"<th>{h}</th>" for h in range(24)) + \
-               "<th style='width:52px'>MWh</th><th style='width:52px'>Cost</th></tr>"
-        for i, (fid, r) in enumerate(f.iterrows()):
-            grid += f"<tr><td class='name'>{fid} <span style='color:var(--muted)'>w {r.priority_weight:g}</span></td>"
-            for h in range(24):
-                cls = "crit" if r.critical else "off" if Sh[i, h] else "pick" if h and Sh[i, h - 1] else "on"
-                grid += f"<td class='{cls}' title='{fid} hour {h}: {D[i, h]:.2f} MW'></td>"
-            grid += f"<td class='sum'>{shed_mwh[i]:.1f}</td><td class='sum'>{shed_mwh[i] * w8[i]:.1f}</td></tr>"
-        how = ("risk-aware planner, scored on error scenarios" if C_META.get("planner") == "risk"
-               else "greedy planner, cheapest weight × MW first")
-        card("Shed plan, feeder × hour", f"{gs} · {day} · {how}, critical feeders never shed",
-             grid + "</table>"
-             + ui.legend([("On", "background:var(--cell)"), ("Shed", "background:var(--accent)"),
-                          ("First hour back (pick-up)", "background:var(--cell);box-shadow:inset 0 0 0 2px var(--warn)"),
-                          ("Critical", "background:var(--crit)")]))
-        card("Station load after shedding", "Includes pick-up in the first hour back (×1.12 / 1.24 / 1.36)",
-             ui.to_html(ui.station_chart(P, sd["total"], sd["A"], after=sd["after"]), P)
-             + ui.legend([("Before shedding", "background:var(--muted)"), ("After shedding", "background:var(--accent)"),
-                          ("Available power", "background:var(--warn)")]))
-
-# ---------------------------------------------------------------- Model performance (all from models/*.json)
-with t4:
-    st.markdown('<div class="note">All numbers on this tab are read from models/task_*_meta.json and models/task_c.json. '
-                'Two time-based validation folds: A = Jul–Oct 2025, B = May–Jun 2026.</div>', unsafe_allow_html=True)
-    m = A_META["metrics_at_threshold"]
-    r2 = [bcv[f"blend|{f}"]["r2"] if f"blend|{f}" in bcv else bcv[f"raw|{f}"]["r2"] for f in folds]
-    c1, c2 = st.columns(2)
+    c1, c2 = st.columns([3.1, 1], gap="medium")
+    rows = ""
+    for s in S:
+        rows += ui.station_row(s["gs"], s["short"], s["p_over"], ALARM)
+        for i, (fid, r) in enumerate(s["f"].iterrows()):
+            n = int(s["S"][i].sum())
+            rows += ui.feeder_row(fid, "critical" if r.critical else r.category, s["S"][i], s["D"][i], f"{n} h" if n else "")
+    lg = ui.BOARD_LEGEND + [("MW short before the plan", "background:rgba(var(--bus),.3)")]
+    if S[0]["p_over"] is not None:
+        lg.append((f"Overload chance {ALARM:.0%} or more after the plan", "box-shadow:inset 0 -4px 0 var(--bad)"))
     with c1:
-        card("Task B · Demand RMSE", "Lower is better · LightGBM blend vs lag-7 baseline",
-             f'<div class="vs"><div>Fold A<b class="up">{rm[0]:.3f}</b></div><div>Fold B<b class="up">{rm[1]:.3f}</b></div>'
-             f'<div>R²<b>{r2[0]:.2f} / {r2[1]:.2f}</b></div></div>'
-             + static_img("rmse", lambda: ui.bar_pair(P, ["Fold A", "Fold B"], rb, rm, 1.25, 0.25)))
+        show(ui.panel("Who has power, hour by hour",
+                      "One row per feeder, one cell per hour. Point at a cell for its demand.",
+                      f'<div class="scroll"><div class="wide">{ui.board(rows, "Off")}</div></div>' + ui.legend(lg)))
     with c2:
-        card("Task A · Trip AUC", "Higher is better · LightGBM vs trips-last-7-days baseline",
-             f'<div class="vs"><div>Fold A<b class="up">{au[0]:.3f}</b></div><div>Fold B<b class="up">{au[1]:.3f}</b></div>'
-             f'<div>F1 at {A_META["threshold"]:.3f}<b>{m[folds[0]]["f1"]:.2f} / {m[folds[1]]["f1"]:.2f}</b></div></div>'
-             + static_img("auc", lambda: ui.bar_pair(P, ["Fold A", "Fold B"], [BASE_AUC[f] for f in folds], au, 1.0, 0.25)))
-    curves = []
-    for sp, name in [(C_META.get("spread", 0.0), f"spread {C_META.get('spread', 0.0):g} (chosen)"), (0.0, "spread 0")]:
-        pts = sorted((float(k.split("|")[0]), v) for k, v in C_META["costs"].items() if float(k.split("|")[1]) == sp)
-        if pts and name not in [c[0] for c in curves]:
-            curves.append((name, [x for x, _ in pts], [y for _, y in pts]))
-    card("Task C · Plan cost vs safety margin",
-         f'Replay cost on validation, both folds pooled · chosen margin {C_META["margin"]:.2f} · '
-         f'no shedding = {C_META["no_shed"] / 1000:.0f}k, perfect foresight = {C_META["oracle"] / 1000:.0f}k',
-         static_img("margin", lambda: ui.margin_chart(P, curves, C_META["margin"], C_META["cost"])))
-    c1, c2 = st.columns(2)
+        body = ""
+        if S[0]["p_over"] is not None:
+            o = sorted(((s["p_over"][h], s["gs"], h) for s in S for h in range(24)), reverse=True)[:6]
+            body += "<h2>Overload watch</h2>" + '<div class="cap">Hours most likely to exceed supply even with the plan.</div>'
+            body += ui.table(["Station", "Hour", "Chance"],
+                             [[g, f"{h:02d}:00", hot(f"{q * 100:.0f}%", q >= ALARM)] for q, g, h in o])
+        top = pd.concat([s["risk"] for s in S]).sort_values("trip_prob", ascending=False).head(10)
+        gs_of = {fid: s["gs"] for s in S for fid in s["f"].index}
+        body += "<h2>Trip watch</h2>" + f'<div class="cap">Send crews here first. Red is at or above the {th * 100:.1f}% cut-off.</div>'
+        body += ui.table(["Feeder", "Hours", "Chance"],
+                         [[f"{t.feeder_id} {gs_of[t.feeder_id]}", BLOCKS[int(t.block)],
+                           hot(f"{t.trip_prob * 100:.0f}%", t.trip_prob >= th)] for t in top.itertuples()])
+        show(f'<div class="panel">{body}</div>')
+    for c, gs in zip(st.columns(len(stations)), stations):
+        c.button(f"Open {gs}", key=f"open_{gs}", on_click=open_station, args=(gs,), width="stretch")
+
+# ---------------------------------------------------------------- One station: demand, plan and risk on one hour axis
+with t_station:
+    st.segmented_control("Grid station", stations, key="station", required=True, label_visibility="collapsed")
+    s = S[stations.index(ss.station)]
+    f, D, Sh = s["f"], s["D"], s["S"]
+    n_short = int((s["short"] > 0).sum())
+    if n_short:
+        text = (f"Demand is above supply in {plural(n_short, 'hour')}, by {s['short'].max():.1f} MW at worst "
+                f"({int(s['short'].argmax()):02d}:00). ")
+    else:
+        text = "The forecast stays below supply all day. "
+    text += f"The plan switches feeders off for {plural(int(Sh.sum()), 'feeder-hour')} in total."
+    if s["day"] is not None:
+        n = s["day"].overload_hours
+        text += (" An overload is unlikely after that." if n < 0.25
+                 else f" With usual forecast errors, expect about {n:.1f} overload hour{'' if f'{n:.1f}' == '1.0' else 's'} after that.")
+    show(ui.lead(f"{s['gs']}, {date:%A} {date.day} {date:%B}", text))
+
+    mwh = (D * Sh).sum(1)
+    rows = ""
+    if s["p_over"] is not None:
+        rows += ui.heading_row("Chance of overload after the plan") + ui.chance_row(s["p_over"], ALARM)
+    rows += ui.heading_row("Shedding plan")
+    for i, (fid, r) in enumerate(f.iterrows()):
+        n = int(Sh[i].sum())
+        rows += ui.feeder_row(fid, "critical" if r.critical else r.category, Sh[i], D[i], f"{n} h" if n else "")
+    rows += ui.heading_row("Chance of a trip, per 6 hours")
+    piv = s["risk"].pivot_table(index="feeder_id", columns="block", values="trip_prob").reindex(columns=range(4))
+    for fid, row in piv.iterrows():
+        rows += ui.risk_row(fid, row.values, th)
+    lg = [("Demand forecast", "border-top:2px dashed var(--accent);height:0;vertical-align:.25rem"),
+          ("Load after the plan", "border-top:4px solid var(--accent);height:0;vertical-align:.2rem"),
+          ("Available supply", "border-top:3px solid var(--surge);height:0;vertical-align:.2rem")]
+    if s["lo"] is not None:
+        lg.append(("Usual range of demand", "background:rgba(var(--bus),.2)"))
+    lg += ui.BOARD_LEGEND + [("Above the alarm level", "box-shadow:inset 0 0 0 2px var(--bad)")]
+    show(ui.panel("Demand, plan and risk",
+                  "Every row shares the same 24 hours. The usual range comes from past forecast errors.",
+                  f'<div class="scroll"><div class="wide">{ui.to_html(ui.station_chart(P, s["total"], s["A"], s["after"], s["lo"], s["hi"]), exact=True)}'
+                  f'{ui.board(rows, "Off", tall=True)}</div></div>' + ui.legend(lg)))
+    cost = res["cost"][(res["cost"].window_id == w) & (res["cost"].grid_station == s["gs"])].iloc[0]
+    cap = f"Plan cost {cost.total:.0f} if the forecast is exact"
+    cap += f", {s['day'].cost_mean:.0f} on average with usual forecast errors." if s["day"] is not None else "."
+    show(ui.panel(f"Feeders on {s['gs']}", cap, '<div class="scroll">' + ui.table(
+        ["Feeder", "Type", "Priority weight", "Capacity, MW", "Peak demand, MW", "Peak vs capacity", "Hours off", "MWh not supplied"],
+        [[fid, r.category + (", critical" if r.critical else ""), f"{r.priority_weight:g}", f"{r.capacity_mw:.2f}",
+          f"{D[i].max():.2f}", hot(f"{D[i].max() / r.capacity_mw * 100:.0f}%", D[i].max() > r.capacity_mw),
+          int(Sh[i].sum()), f"{mwh[i]:.1f}"] for i, (fid, r) in enumerate(f.iterrows())], left=2) + "</div>"))
+
+# ---------------------------------------------------------------- Model checks (from the models folder)
+with t_model:
+    bcv, acv, C = M["b"]["cv"], M["a"]["cv"], M["c"]
+    pick = lambda fo: next(bcv[f"{k}|{fo}"] for k in ["final", "blend", "raw"] if f"{k}|{fo}" in bcv)
+    rm, r2 = [pick(fo)["rmse"] for fo in FOLDS], [pick(fo)["r2"] for fo in FOLDS]
+    rb = [M["b"]["baseline_lag7"][fo] for fo in FOLDS]
+    au = [acv[f"{M['a']['chosen']}|{fo}"]["auc"] for fo in FOLDS]
+    f1 = [M["a"]["metrics_at_threshold"][fo]["f1"] for fo in FOLDS]
+    c_final = C.get("risk_validation", {}).get("cost", C.get("cost"))
+    show(ui.lead("How far to trust these numbers",
+                 "Tested on two periods the models had not seen: July to October 2025, the same season as the test, "
+                 "and May to June 2026."))
+    show(ui.facts([(f"{rm[0]:.2f} and {rm[1]:.2f} MW", f"demand error per feeder-hour, R² {r2[0]:.2f} and {r2[1]:.2f}"),
+                   (f"{au[0]:.2f} and {au[1]:.2f}", f"trip ranking (AUC), F1 {f1[0]:.2f} and {f1[1]:.2f}"),
+                   *([(f"{(1 - c_final / C['no_shed']) * 100:.0f}% lower", "plan cost than with no shedding")] if c_final else []),
+                   (f"{res['info']['seconds']:.0f} s", f"for {res['info']['windows']} days, with {M['size']:.1f} MB of saved models ({ss.used})")]))
+    names = list(FOLDS.values())
+    c1, c2 = st.columns(2, gap="medium")
     with c1:
-        card("Task B · Top features", "Share of gain",
-             static_img("fb", lambda: ui.hbars(P, list(B_META["top_features"].items())[:8], P["accent"])))
+        show(ui.panel("Demand error, MW", "Lower is better. Baseline: the same hour one week earlier.",
+                      ui.to_html(ui.bar_pair(P, names, rb, rm, 1.25, 0.25))))
+        if M["b"].get("steps"):
+            show(ui.panel("How the demand error came down", "Mean of both test periods, MW, after each step.",
+                          ui.to_html(ui.hbars(P, [(n, (x + y) / 2) for n, x, y in M["b"]["steps"]], P["accent"], "{:.3f}"))))
+        else:
+            show(ui.panel("What drives the demand forecast", "Share of the model’s gain, top 8.",
+                          ui.to_html(ui.hbars(P, [(FEATURE_NAMES.get(k, k), v) for k, v in list(M["b"]["top_features"].items())[:8]],
+                                              P["accent"]))))
     with c2:
-        card("Task A · Top features", "Share of gain",
-             static_img("fa", lambda: ui.hbars(P, list(A_META["top_features"].items())[:8], P["accent2"])))
+        show(ui.panel("Trip ranking, AUC", "Higher is better, 0.5 is a coin toss. Baseline: trips in the last 7 days.",
+                      ui.to_html(ui.bar_pair(P, names, [BASE_AUC[fo] for fo in FOLDS], au, 1.0, 0.25))))
+        if M.get("hazard"):
+            show(ui.panel("What makes a trip more likely", "Times more likely in one hour, everything else equal.",
+                          ui.to_html(ui.hbars(P, M["hazard"], P["accent"], "{:.1f}×"))))
+        else:
+            show(ui.panel("What drives the trip risk", "Share of the model’s gain, top 8.",
+                          ui.to_html(ui.hbars(P, [(FEATURE_NAMES.get(k, k), v) for k, v in M["top_a"]], P["accent"]))))
+    if C.get("steps"):
+        show(ui.panel("How the shedding cost came down",
+                      f"Total cost in thousands on {C['station_days']} past station-days. With no shedding it is {C['no_shed'] / 1000:.0f} thousand.",
+                      ui.to_html(ui.hbars(P, [(n, v / 1000) for n, v in C["steps"]], P["accent"], "{:.0f}", size=(11, 2.4)))))
+    if C.get("costs"):
+        sp = C.get("spread", 0.0)
+        curves = []
+        for x, name in [(sp, "Simple planner, cuts spread over feeders"), (0.0, "Simple planner")]:
+            pts = sorted((float(k.split("|")[0]), v) for k, v in C["costs"].items() if float(k.split("|")[1]) == x)
+            if pts and not (curves and x == sp):
+                curves.append((name, [a for a, _ in pts], [b for _, b in pts]))
+        show(ui.panel("Shedding cost by safety margin",
+                      f"Total cost on {C['station_days']} past station-days. No shedding costs {C['no_shed'] / 1000:.0f} thousand; "
+                      f"the simple planner with a perfect forecast costs {C['oracle'] / 1000:.0f} thousand.",
+                      ui.to_html(ui.margin_chart(P, curves, c_final if C.get("risk_validation") else None))))

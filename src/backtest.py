@@ -4,8 +4,10 @@ For each case: cut a test-style folder from the raw training data (src/make_back
 run the full pipeline on it as a new folder (src/predict.py), score the 3 CSVs (src/evaluate.py).
 
 Honest scores: each case uses models trained WITHOUT its period (same settings as the final models:
-features, rounds, seeds, cut-off, margin). Final models saw all training days, so they are never
+features, rounds, seeds, cut-off, planner). Task A uses the hour-level model when models/ has one. Final models saw all training days, so they are never
 scored on training days.
+
+This scores the competition version (Submission #4). Version 5: experiments/v5/build.py backtest.
 
 Run: python src/backtest.py           (all cases)
 """
@@ -21,13 +23,13 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from features import FEAT  # noqa: E402
+from features import FEAT, SUB4  # noqa: E402
 from make_backtest import BT, make_case  # noqa: E402
 import predict  # noqa: E402
 from evaluate import score  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
-MODELS = ROOT / "models"
+MODELS = SUB4
 
 # held-out periods: models for these cases never train on target days inside the period
 PERIODS = {
@@ -45,8 +47,6 @@ CASES = {   # name: (period, first target day, step in days)  -> 10 windows each
 def train_heldout(period: str, src: Path = MODELS, tag: str = "", oof: Path = None) -> Path:
     """Train models without the period, with the same settings as the models in `src`.
     tag="_v1" + src=submissions/sub1/models rebuilds the Submission #1 setup (single B model, single A seed, no spread)."""
-    import lightgbm as lgb
-    from train_a import SEEDS, add_rates, block_pred_features, fit as fit_a
     from train_b import fit as fit_b, prep, save_profile
 
     lo, hi = map(pd.Timestamp, PERIODS[period])
@@ -63,6 +63,9 @@ def train_heldout(period: str, src: Path = MODELS, tag: str = "", oof: Path = No
     if out.exists() and "--retrain" not in sys.argv:          # reuse held-out models from an earlier run
         save_profile(d, out)
         copy_c()
+        am = json.loads((src / "task_a_meta.json").read_text())
+        if am.get("hourly") and not json.loads((out / "task_a_meta.json").read_text()).get("hourly"):
+            heldout_a(src, out, keep, oof)                    # earlier run had the older block model
         return out
     if out.exists():
         shutil.rmtree(out)
@@ -77,6 +80,16 @@ def train_heldout(period: str, src: Path = MODELS, tag: str = "", oof: Path = No
     (out / "task_b_meta.json").write_text(json.dumps(bm))
     save_profile(d, out)
 
+    heldout_a(src, out, keep, oof)
+    copy_c()
+    return out
+
+
+def heldout_a(src: Path, out: Path, keep, oof: Path = None) -> None:
+    """Task A models without the period: hour-level if `src` has it, else the block model."""
+    import lightgbm as lgb
+    from train_a import SEEDS, add_rates, block_pred_features, fit as fit_a
+
     am = json.loads((src / "task_a_meta.json").read_text())
     fa = pd.read_parquet(FEAT / "train_a.parquet")
     fb = pd.read_parquet(FEAT / "train_b.parquet").merge(
@@ -87,14 +100,20 @@ def train_heldout(period: str, src: Path = MODELS, tag: str = "", oof: Path = No
     full = add_rates(da, da)
     spw = am["params"].get("scale_pos_weight", 1.0)
     am.setdefault("files", ["task_a.txt"])
-    for f, s in zip(am.get("files", ["task_a.txt"]), SEEDS):
+    if am.get("hourly"):
+        import train_a_hourly as ah
+        hm = am["hourly"]
+        h = add_rates(ah.labels(ah.hourly_frame(fb, da, fb["pred_oof"].values)), da)
+        for x in hm["files"]:
+            rounds = lgb.Booster(model_file=str(src / x["file"])).num_trees()
+            m = lgb.train(dict(ah.HOUR_PARAMS, seed=x["seed"]), lgb.Dataset(h[hm["features"]], h[x["target"]]), rounds)
+            m.save_model(str(out / x["file"]))
+    for f, s in zip([] if am.get("hourly") else am["files"], SEEDS):
         fit_a(full, am["features"], rounds=am["rounds"], seed=s, spw=spw).save_model(str(out / f))
     full.groupby(["feeder_id", "block"])[["rate_f", "rate_fb"]].first().reset_index().to_parquet(
         out / "task_a_rates.parquet", index=False)
     am["prior"] = float(da["y"].mean())
     (out / "task_a_meta.json").write_text(json.dumps(am, default=float))
-    copy_c()
-    return out
 
 
 def main():
